@@ -31,7 +31,7 @@ class VisionModelResult(BaseModel):
     """Vision model analysis results."""
     ingredients: List[str] = Field(default_factory=list)
     description: str = Field(default="")
-    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     completed: bool = Field(default=False)
     timestamp: Optional[datetime] = None
     
@@ -61,7 +61,7 @@ class NutritionModelResult(BaseModel):
 class CuisineResult(BaseModel):
     """Individual cuisine classification result."""
     name: str = Field(..., description="Cuisine name")
-    confidence: float = Field(..., ge=0.0, le=1.0, description="Confidence score")
+    confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Confidence score, if the model gives one")
 
 
 class CuisineModelResult(BaseModel):

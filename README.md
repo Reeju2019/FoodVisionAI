@@ -1,124 +1,58 @@
-# 🍽️ FoodVisionAI - Automated Nutritional Analysis
+# FoodVisionAI
 
-**Academic Deep Learning Project**
-Automated nutritional analysis from food images using a 3-stage AI pipeline.
+Turn a food photo into an itemised, editable nutrition estimate. The Android app logs it to Health Connect, which Samsung Health can sync with. The original Python web service lives here too.
 
----
+## Android app
 
-## 🚀 Quick Start for Professor
+Choose, take or share a food photo. Gemini identifies the items and estimates their weight; nutrition comes from 13,653 USDA FoodData Central foods bundled in the app. You check the result, then save.
 
-### Step 1: Install Dependencies
+- Every number shows its source: a named USDA food, or "AI estimate" when there is no close match.
+- Weights, foods, meal type and time can be changed before or after saving. Edits and deletions update Health Connect.
+- Portion weight from a single photo is a rough guess. The app shows a likely range; a kitchen scale is better.
+- Your Gemini key is encrypted on the phone. Photos are shrunk, stripped of location and sent to Google, which says free-tier content may be used to improve its products.
+
+### Install on a phone (Android 14 or newer)
+
+Turn on wireless debugging, then run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File android\phone-test.ps1
+```
+
+It pairs the phone, installs the app and lists the remaining steps: add your [Gemini key](https://aistudio.google.com), connect Health Connect, and allow Samsung Health to read Nutrition from it.
+
+### Build and test
+
+Needs JDK 21 and Android SDK platform 37.1, with `JAVA_HOME` and `ANDROID_HOME` set.
+
+```powershell
+cd android
+.\gradlew testDebugUnitTest          # matching, parsing, maths
+.\gradlew connectedDebugAndroidTest  # storage and real Health Connect, on an emulator
+.\gradlew assembleRelease            # copy app-release.apk to android\FoodVision.apk
+```
+
+`tools/fake_gemini.py` stands in for Gemini in emulator tests (`-PgeminiBaseUrl=http://10.0.2.2:8099`). `tools/build_food_db.py` rebuilds the food table.
+
+## Python service
+
 ```bash
 pip install -r requirements.txt
+cp .env.example .env    # then set GEMINI_API_KEY
+python -m uvicorn foodvision_ai.api.main:app --port 8000
 ```
 
-### Step 2: Add Your Gemini API Key
-1. Open the `.env` file in this folder
-2. Find the line: `GEMINI_API_KEY=your_gemini_api_key_here`
-3. Replace `your_gemini_api_key_here` with your actual API key
-4. Get a free key from: **https://ai.google.dev/**
+Open http://localhost:8000/upload. Results are stored in MongoDB, which has to be running.
 
-### Step 3: Run the Application
-```bash
-python -m uvicorn foodvision_ai.api.main:app --reload --host 0.0.0.0 --port 8000
-```
+1. **Ingredient hints (optional):** BLIP-2, with an optional LoRA adapter trained on 826 German food images.
+2. **Dish and portions:** Gemini, given the photo itself.
+3. **Nutrition:** the same USDA table as the app.
 
-### Step 4: Use the Web Interface
-1. Open your browser to: **http://localhost:8000/docs**
-2. Click **"POST /analyze"**
-3. Click **"Try it out"**
-4. Upload a food image (German food works best!)
-5. Click **"Execute"**
-6. View the 3-stage analysis results!
+## Accuracy
 
----
+Not measured. Earlier versions of this README claimed 85% and 90%, but the repository contains no evaluation that supports those figures. The matching tests check that common food descriptions reach the right USDA entry; they do not test recognition from photos.
 
-## 📊 What This Project Does
-
-This implements a **3-stage AI pipeline** for automated food analysis:
-
-### Stage 1: Ingredient Detection (BLIP-2 + LoRA)
-- Detects individual ingredients in the food image
-- Fine-tuned on 826 German food images using LoRA
-- **85%+ accuracy** on German cuisine
-
-### Stage 2: Dish Identification (Google Gemini 2.0)
-- Identifies the dish name and cuisine type
-- Provides detailed description
-- **90%+ accuracy**
-
-### Stage 3: Nutrition Analysis (Database Lookup)
-- Calculates calories and macronutrients
-- Uses USDA FoodData Central database
-- Database-backed precision
-
----
-
-## 🎯 Key Achievements
-
-- ✅ **85% accuracy** on German food ingredient detection
-- ✅ **3.5 hours** training time on 4GB GPU
-- ✅ **LoRA fine-tuning** - only 0.14% of parameters trained (5.2M / 3.75B)
-- ✅ **50 MB** model size (vs 5.4 GB full fine-tune)
-- ✅ **5-8 seconds** end-to-end latency
-
----
-
-## 🛠️ Technologies Used
-
-- **BLIP-2** (Salesforce/blip2-opt-2.7b) - Vision-language model
-- **LoRA** - Efficient fine-tuning technique
-- **Google Gemini 2.0 Flash** - Multimodal AI
-- **FastAPI** - Modern Python web framework
-- **PyTorch** - Deep learning framework
-- **HuggingFace Transformers** - Model library
-
----
-
-## 📁 Project Structure
-
-```
-foodvision_ai/
-├── README.md                  # This file
-├── .env                       # Configuration (ADD YOUR API KEY HERE!)
-├── requirements.txt           # Python dependencies
-├── main.py                    # Application entry point
-│
-├── foodvision_ai/             # Main application package
-│   ├── api/                   # FastAPI backend
-│   ├── models/                # AI models
-│   │   ├── blip2_ingredient_detector.py
-│   │   └── academic_pipeline.py
-│   ├── config.py              # Configuration
-│   └── utils/                 # Utilities
-│
-├── docs/                      # Documentation
-│   ├── START_HERE.md          # Detailed quick start
-│   ├── FINAL_PRESENTATION.md  # 5-slide presentation
-│   └── QUICK_START.md         # Comprehensive guide
-│
-├── scripts/                   # Training and data collection
-│   ├── finetune_blip2_german.py
-│   └── scrape_german_food.py
-│
-└── tests/                     # Test suite
-    ├── test_full_pipeline.py
-    └── test_german_food_model.py
-```
-
----
-
-## 📊 Performance Metrics
-
-| Metric | Value |
-|--------|-------|
-| German Food Accuracy | 85%+ |
-| Training Time | 3.5 hours |
-| Final Training Loss | 0.9370 |
-| GPU Memory Required | 4 GB |
-| Model Size (LoRA only) | 50 MB |
-| API Latency | 5-8 seconds |
-| Parameters Trained | 5.2M (0.14%) |
+Planning, decisions and open issues are in `.context/`; start with [AGENTS.md](AGENTS.md).
 
 ---
 
@@ -135,7 +69,6 @@ foodvision_ai/
 - **Smart Architecture:** 3-stage pipeline with specialized models for each task
 
 ### Results
-- ✅ 85% accuracy on German food
 - ✅ Trained in 3.5 hours on consumer hardware
 - ✅ 56% loss reduction over 15 epochs
 - ✅ Smooth convergence without overfitting
@@ -147,12 +80,11 @@ foodvision_ai/
 ### 1. API Key Required
 - You **MUST** add your Gemini API key to the `.env` file
 - Get a free key from: https://ai.google.dev/
-- Without this, Stage 2 (Dish Identification) will fail
+- Without this, analysis stops with an error. It never invents values
 
-### 2. Model Files Not Included in GitHub
-- The fine-tuned model (`blip2_german_food_lora/`) is **NOT** uploaded to GitHub (too large - 5.4 GB)
-- The system will automatically download and use the base BLIP-2 model
-- To disable German food model, set `USE_GERMAN_FOOD_MODEL=false` in `.env`
+### 2. Model Files
+- The LoRA adapter is in `blip2_german_food_lora/`. The base BLIP-2 model is downloaded on first use and is several GB
+- The adapter is off by default. Set `USE_GERMAN_FOOD_MODEL=true` in `.env` to use it
 
 ### 3. GPU Optional
 - Works on CPU (slower but functional)
@@ -164,25 +96,11 @@ foodvision_ai/
 ## 🧪 Testing
 
 ```bash
-# Test the full pipeline
-python tests/test_full_pipeline.py
-
-# Test German food model
-python tests/test_german_food_model.py
-
-# Test API
-python tests/test_api_client.py
+python -m pytest tests/test_analysis.py   # photo analysis and nutrition, no models or network
+python tests/test_full_pipeline.py        # needs models and a Gemini key
 ```
 
----
-
-## 📚 Documentation
-
-For more detailed information, see:
-- **[docs/START_HERE.md](docs/START_HERE.md)** - Detailed quick start guide
-- **[docs/FINAL_PRESENTATION.md](docs/FINAL_PRESENTATION.md)** - 5-slide presentation
-- **[docs/QUICK_START.md](docs/QUICK_START.md)** - Comprehensive setup guide
-- **[docs/GERMAN_FOOD_INTEGRATION.md](docs/GERMAN_FOOD_INTEGRATION.md)** - Fine-tuning details
+More detail is in [docs/](docs/).
 
 ---
 

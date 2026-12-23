@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     
     # Generative AI settings (for academic pipeline)
     gemini_api_key: Optional[str] = None
+    gemini_model: str = "gemini-3.8-flash"
     openai_api_key: Optional[str] = None
     
     model_config = {

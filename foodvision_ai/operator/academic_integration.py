@@ -92,9 +92,6 @@ class AcademicPipelineOperator:
             return {
                 "analysis_status": "failed",
                 "error_message": str(e),
-                "stage1_ingredients": {"ingredients": []},
-                "stage2_dish_analysis": {"predicted_dish": "unknown", "description": "Analysis failed"},
-                "stage3_nutrition": {"calories": 0, "protein_g": 0, "fat_g": 0, "carbs_g": 0}
             }
     
     def _convert_academic_results(self, academic_results: Dict[str, Any]) -> Dict[str, Any]:
@@ -116,7 +113,7 @@ class AcademicPipelineOperator:
             "vision": {
                 "ingredients": [ing["name"] for ing in stage1.get("ingredients", [])],
                 "description": stage2.get("description", ""),
-                "confidence": stage1.get("model_confidence", 0.0),
+                "confidence": stage1.get("model_confidence"),
                 "completed": True,
                 "timestamp": None,  # Will be set by database
                 "academic_stage1": stage1,  # Keep original academic data
@@ -128,7 +125,7 @@ class AcademicPipelineOperator:
                 "fat": stage3.get("fat_g", 0),
                 "carbohydrates": stage3.get("carbs_g", 0),
                 "portion_size": stage3.get("portion_size", "1 serving"),
-                "confidence_range": "±10%",  # Academic database confidence
+                "confidence_range": f"{stage3['calories_low']}-{stage3['calories_high']} kcal",
                 "completed": True,
                 "timestamp": None,
                 "academic_stage3": stage3  # Keep original academic data
@@ -136,7 +133,7 @@ class AcademicPipelineOperator:
             "cuisine": {
                 "cuisines": [{
                     "name": stage2.get("cuisine", "unknown").title(),
-                    "confidence": stage2.get("confidence", 0.0)
+                    "confidence": stage2.get("confidence")
                 }],
                 "completed": True,
                 "timestamp": None,
@@ -152,12 +149,12 @@ class AcademicPipelineOperator:
         # Stage 1 remark
         stage1 = results.get("stage1_ingredients", {})
         ingredients_count = len(stage1.get("ingredients", []))
-        confidence = stage1.get("model_confidence", 0.0)
+        confidence = stage1.get("model_confidence")
         
         await db_ops.add_model_remark(image_id, ModelRemarkEntry(
             component="stage1_cnn",
             status="success",
-            message=f"CNN detected {ingredients_count} ingredients with {confidence:.1%} confidence",
+            message=f"{ingredients_count} ingredient hints from {stage1.get('detection_method')}",
             data={
                 "ingredients_detected": ingredients_count,
                 "model_confidence": confidence,
@@ -178,7 +175,7 @@ class AcademicPipelineOperator:
                 "predicted_dish": predicted_dish,
                 "cuisine": stage2.get("cuisine", "unknown"),
                 "reasoning_method": reasoning_method,
-                "confidence": stage2.get("confidence", 0.0)
+                "confidence": stage2.get("confidence")
             }
         ))
         

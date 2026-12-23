@@ -264,7 +264,7 @@
                             <div class="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
                                 <div class="flex-1">
                                     <p class="font-medium text-purple-800" x-text="cuisine.name"></p>
-                                    <div class="flex items-center space-x-2 mt-1">
+                                    <div class="flex items-center space-x-2 mt-1" x-show="cuisine.confidence != null">
                                         <div class="flex-1 bg-purple-200 rounded-full h-2">
                                             <div 
                                                 class="bg-purple-600 h-2 rounded-full confidence-bar"
