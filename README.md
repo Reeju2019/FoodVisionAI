@@ -7,7 +7,7 @@ Turn a food photo into an itemised, editable nutrition estimate. The Android app
 Choose, take or share a food photo. The AI built into the phone (Gemini Nano) identifies the items and estimates their weight, with no key or internet; nutrition comes from 13,653 USDA FoodData Central foods bundled in the app. You check the result, then save.
 
 - Every number shows its source: a named USDA food, or "AI estimate" when there is no close match.
-- Weights, foods, meal type and time can be changed before or after saving. Edits and deletions update Health Connect.
+- Weights, foods, meal type and time can be changed before or after saving. Edits and deletions update Health Connect, and deletions reach Samsung Health too.
 - Portion weight from a single photo is a rough guess. The app shows a likely range; a kitchen scale is better.
 - Recognition runs on the phone by default, so photos stay there. Settings also offers Google cloud with your own Gemini key, encrypted on the phone: photos are then shrunk, stripped of location and sent to Google, which says free-tier content may be used to improve its products.
 
@@ -19,7 +19,7 @@ Turn on wireless debugging, then run:
 powershell -ExecutionPolicy Bypass -File android\phone-test.ps1
 ```
 
-It pairs the phone, installs the app and lists the remaining steps: connect Health Connect, and allow Samsung Health to read Nutrition from it. In Samsung Health > Settings > Privacy, "Consent to the processing of health and wellness data" must also be on. If a meal is missing from Food, tap Settings > Sync with Samsung Cloud > Sync now (this also syncs your data to your Samsung account).
+It pairs the phone, installs the app and lists the remaining steps: connect Health Connect, and allow Samsung Health to read Nutrition from it. In Samsung Health > Settings > Privacy, "Consent to the processing of health and wellness data" must also be on. After saving a meal, pull down on the Samsung Health home screen; the meal can take a minute or two to appear under Food.
 
 ### Build and test
 
