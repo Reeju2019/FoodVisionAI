@@ -1,22 +1,31 @@
 """
 API endpoints for FoodVisionAI application.
 """
+
 import io
 import logging
 import uuid
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form, BackgroundTasks
-from fastapi.responses import JSONResponse, HTMLResponse
+
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    UploadFile,
+)
+from fastapi.responses import HTMLResponse, JSONResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
-from ..database import get_database, DatabaseOperations
+from ..database import DatabaseOperations, get_database
 from ..database.models import (
-    CreateAnalysisRequest,
     AnalysisStatusResponse,
-    ModelRemarkEntry
+    CreateAnalysisRequest,
+    ModelRemarkEntry,
 )
 from ..models.academic_pipeline import AcademicFoodPipeline
-
 
 # Create routers
 upload_router = APIRouter()
@@ -26,7 +35,9 @@ analytics_router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
-async def get_db_operations(db: AsyncIOMotorDatabase = Depends(get_database)) -> DatabaseOperations:
+async def get_db_operations(
+    db: AsyncIOMotorDatabase = Depends(get_database),
+) -> DatabaseOperations:
     """Dependency to get database operations instance."""
     return DatabaseOperations(db)
 
@@ -35,11 +46,11 @@ async def get_db_operations(db: AsyncIOMotorDatabase = Depends(get_database)) ->
 async def upload_image(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
-    db_ops: DatabaseOperations = Depends(get_db_operations)
+    db_ops: DatabaseOperations = Depends(get_db_operations),
 ):
     """
     Upload endpoint for triggering analysis pipeline.
-    
+
     This endpoint:
     1. Validates the uploaded file
     2. Generates a unique image ID
@@ -50,124 +61,119 @@ async def upload_image(
     try:
         # Validate file type using Google Drive service
         from ..services.google_drive import validate_image_file
+
         if not validate_image_file(file.filename, file.content_type):
             raise HTTPException(
                 status_code=400,
-                detail="Invalid file type. Only image files (JPEG, PNG, GIF, BMP, WebP, TIFF) are allowed."
+                detail="Invalid file type. Only image files (JPEG, PNG, GIF, BMP, WebP, TIFF) are allowed.",
             )
-        
+
         # Validate file size (10MB limit)
         if file.size and file.size > 10 * 1024 * 1024:
             raise HTTPException(
-                status_code=400,
-                detail="File too large. Maximum size is 10MB."
+                status_code=400, detail="File too large. Maximum size is 10MB."
             )
-        
+
         # Generate unique image ID
         image_id = str(uuid.uuid4())
-        
+
         # Upload to Google Drive
         from ..services.google_drive import GoogleDriveService
+
         drive_service = GoogleDriveService()
-        
+
         # Read file content
         file_content = await file.read()
         file_stream = io.BytesIO(file_content)
-        
+
         # Upload to Google Drive
         upload_result = await drive_service.upload_image(
             file_content=file_stream,
             filename=f"{image_id}_{file.filename}",
-            content_type=file.content_type
+            content_type=file.content_type,
         )
-        
-        if not upload_result.get('success'):
+
+        if not upload_result.get("success"):
             raise HTTPException(
                 status_code=500,
-                detail=f"Failed to upload image: {upload_result.get('error', 'Unknown error')}"
+                detail=f"Failed to upload image: {upload_result.get('error', 'Unknown error')}",
             )
-        
-        image_url = upload_result['public_url']
-        
+
+        image_url = upload_result["public_url"]
+
         # Create database record
-        create_request = CreateAnalysisRequest(
-            image_id=image_id,
-            image_url=image_url
-        )
-        
+        create_request = CreateAnalysisRequest(image_id=image_id, image_url=image_url)
+
         record = await db_ops.create_analysis_record(create_request)
-        
+
         # Add initial remark
         initial_remark = ModelRemarkEntry(
             component="upload_handler",
             status="success",
-            message=f"Image uploaded successfully: {file.filename}"
+            message=f"Image uploaded successfully: {file.filename}",
         )
         await db_ops.add_model_remark(image_id, initial_remark)
-        
+
         # Trigger academic analysis pipeline in background
         from ..operator.academic_integration import trigger_academic_analysis_pipeline
-        background_tasks.add_task(trigger_academic_analysis_pipeline, image_id, image_url)
-        
+
+        background_tasks.add_task(
+            trigger_academic_analysis_pipeline, image_id, image_url
+        )
+
         logger.info(f"Image uploaded successfully with ID: {image_id}")
-        
+
         return {
             "image_id": image_id,
             "status": "uploaded",
             "message": "Image uploaded successfully. Analysis pipeline will begin shortly.",
-            "analytics_url": f"/analytics/{image_id}"
+            "analytics_url": f"/analytics/{image_id}",
         }
-        
+
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Upload error: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to process upload"
-        )
+        raise HTTPException(status_code=500, detail="Failed to process upload")
 
 
 @status_router.get("/status/{image_id}", response_model=AnalysisStatusResponse)
 async def get_analysis_status(
-    image_id: str,
-    db_ops: DatabaseOperations = Depends(get_db_operations)
+    image_id: str, db_ops: DatabaseOperations = Depends(get_db_operations)
 ):
     """
     Get real-time analysis status for polling.
-    
+
     This endpoint provides current processing status and results
     for the frontend to display real-time updates.
     """
     try:
         status = await db_ops.get_analysis_status(image_id)
-        
+
         if not status:
             raise HTTPException(
                 status_code=404,
-                detail=f"Analysis record not found for image_id: {image_id}"
+                detail=f"Analysis record not found for image_id: {image_id}",
             )
-        
+
         return status
-        
+
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Status retrieval error for {image_id}: {e}")
         raise HTTPException(
-            status_code=500,
-            detail="Failed to retrieve analysis status"
+            status_code=500, detail="Failed to retrieve analysis status"
         )
 
 
 @analytics_router.get("/analytics/{image_id}", response_class=HTMLResponse)
 async def get_analytics_page(
-    image_id: str,
-    db_ops: DatabaseOperations = Depends(get_db_operations)
+    image_id: str, db_ops: DatabaseOperations = Depends(get_db_operations)
 ):
     """
     Serve the analytics page for displaying results.
-    
+
     This endpoint returns an HTML page that will poll the status endpoint
     for real-time updates and display the analysis results.
     """
@@ -177,23 +183,23 @@ async def get_analytics_page(
         if not record:
             raise HTTPException(
                 status_code=404,
-                detail=f"Analysis record not found for image_id: {image_id}"
+                detail=f"Analysis record not found for image_id: {image_id}",
             )
-        
+
         from pathlib import Path
-        
+
         try:
             # Try to serve the new frontend file
             frontend_path = Path("frontend/analytics.html")
             if frontend_path.exists():
-                with open(frontend_path, 'r', encoding='utf-8') as f:
+                with open(frontend_path, "r", encoding="utf-8") as f:
                     html_content = f.read()
                     # Replace placeholder with actual image_id
-                    html_content = html_content.replace('{{IMAGE_ID}}', image_id)
+                    html_content = html_content.replace("{{IMAGE_ID}}", image_id)
                     return HTMLResponse(content=html_content)
         except Exception as e:
             logger.warning(f"Could not load frontend analytics file: {e}")
-        
+
         # Fallback to embedded HTML
         html_content = f"""
         <!DOCTYPE html>
@@ -292,46 +298,40 @@ async def get_analytics_page(
         </body>
         </html>
         """
-        
+
         return HTMLResponse(content=html_content)
-        
+
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Analytics page error for {image_id}: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to load analytics page"
-        )
+        raise HTTPException(status_code=500, detail="Failed to load analytics page")
 
 
 @upload_router.get("/uploads/{filename}")
 async def serve_uploaded_file(filename: str):
     """
     Serve uploaded files for local fallback mode.
-    
+
     This endpoint serves files that were uploaded using the local fallback
     when Google Drive is not available.
     """
     from pathlib import Path
+
     from fastapi.responses import FileResponse
-    
+
     try:
         file_path = Path("uploads") / filename
-        
+
         if not file_path.exists():
             raise HTTPException(status_code=404, detail="File not found")
-        
+
         # Validate that the file is within the uploads directory (security)
         if not str(file_path.resolve()).startswith(str(Path("uploads").resolve())):
             raise HTTPException(status_code=403, detail="Access denied")
-        
-        return FileResponse(
-            path=file_path,
-            media_type="image/*",
-            filename=filename
-        )
-        
+
+        return FileResponse(path=file_path, media_type="image/*", filename=filename)
+
     except HTTPException:
         raise
     except Exception as e:
@@ -343,21 +343,21 @@ async def serve_uploaded_file(filename: str):
 async def get_upload_page():
     """
     Serve the upload page for file uploads.
-    
+
     This endpoint returns an HTML page with drag-and-drop functionality
     for uploading food images.
     """
     from pathlib import Path
-    
+
     try:
         # Try to serve the new frontend file
         frontend_path = Path("frontend/upload.html")
         if frontend_path.exists():
-            with open(frontend_path, 'r', encoding='utf-8') as f:
+            with open(frontend_path, "r", encoding="utf-8") as f:
                 return HTMLResponse(content=f.read())
     except Exception as e:
         logger.warning(f"Could not load frontend file: {e}")
-    
+
     # Fallback to embedded HTML
     html_content = """
     <!DOCTYPE html>
@@ -473,5 +473,5 @@ async def get_upload_page():
     </body>
     </html>
     """
-    
+
     return HTMLResponse(content=html_content)

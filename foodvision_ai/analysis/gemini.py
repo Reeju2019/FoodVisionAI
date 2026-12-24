@@ -1,4 +1,5 @@
 """Asks Gemini what is on the plate, using the photo itself."""
+
 import base64
 import io
 import json
@@ -64,7 +65,9 @@ def _valid(item: Dict[str, Any]) -> bool:
 
 def parse(response: Dict[str, Any]) -> Dict[str, Any]:
     outputs = [s for s in response.get("steps", []) if s.get("type") == "model_output"]
-    text = "".join(c.get("text", "") for c in (outputs[-1].get("content", []) if outputs else []))
+    text = "".join(
+        c.get("text", "") for c in (outputs[-1].get("content", []) if outputs else [])
+    )
     if not text:
         raise AnalysisError("Gemini gave no answer for this photo")
     try:
@@ -79,7 +82,9 @@ def parse(response: Dict[str, Any]) -> Dict[str, Any]:
     return {**answer, "items": items}
 
 
-def analyse(image: Image.Image, api_key: str, model: str, hints: List[str] = ()) -> Dict[str, Any]:
+def analyse(
+    image: Image.Image, api_key: str, model: str, hints: List[str] = ()
+) -> Dict[str, Any]:
     if not api_key:
         raise AnalysisError("GEMINI_API_KEY is not set")
     copy = image.convert("RGB")
@@ -94,13 +99,24 @@ def analyse(image: Image.Image, api_key: str, model: str, hints: List[str] = ())
         "store": False,
         "input": [
             {"type": "text", "text": prompt},
-            {"type": "image", "data": base64.b64encode(buffer.getvalue()).decode(), "mime_type": "image/jpeg"},
+            {
+                "type": "image",
+                "data": base64.b64encode(buffer.getvalue()).decode(),
+                "mime_type": "image/jpeg",
+            },
         ],
-        "response_format": {"type": "text", "mime_type": "application/json", "schema": SCHEMA},
+        "response_format": {
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": SCHEMA,
+        },
     }
     try:
         reply = requests.post(
-            URL, json=body, headers={"x-goog-api-key": api_key, "Api-Revision": "2026-05-20"}, timeout=120
+            URL,
+            json=body,
+            headers={"x-goog-api-key": api_key, "Api-Revision": "2026-05-20"},
+            timeout=120,
         )
     except requests.RequestException as error:
         raise AnalysisError("Could not reach Gemini") from error

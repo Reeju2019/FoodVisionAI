@@ -1,4 +1,5 @@
 """USDA FoodData Central lookup. Same table and rules as the Android app's FoodDb.kt; keep them in step."""
+
 import csv
 import math
 import re
@@ -11,14 +12,70 @@ DATA = Path(__file__).resolve().parents[2] / "android/app/src/main/assets/foods.
 THRESHOLD = 0.6
 MACROS = ("kcal", "protein", "carbs", "fat")
 
-STOP = {"with", "and", "of", "the", "in", "a", "or", "nfs", "ns", "as", "to", "made", "from", "type", "for", "style"}
+STOP = {
+    "with",
+    "and",
+    "of",
+    "the",
+    "in",
+    "a",
+    "or",
+    "nfs",
+    "ns",
+    "as",
+    "to",
+    "made",
+    "from",
+    "type",
+    "for",
+    "style",
+}
 UNUSUAL = {
-    "baby", "infant", "babyfood", "toddler", "dehydrated", "powder", "dry", "mix", "raw", "unprepared", "imitation",
-    "canned", "frozen", "light", "diet", "reduced", "restaurant", "fast", "school",
+    "baby",
+    "infant",
+    "babyfood",
+    "toddler",
+    "dehydrated",
+    "powder",
+    "dry",
+    "mix",
+    "raw",
+    "unprepared",
+    "imitation",
+    "canned",
+    "frozen",
+    "light",
+    "diet",
+    "reduced",
+    "restaurant",
+    "fast",
+    "school",
 }
 CATEGORY = {
-    "fish", "cheese", "bread", "nut", "seed", "fast", "drink", "soft", "beverage", "soup", "candy", "alcoholic",
-    "crustacean", "mollusk", "snack", "cereal", "cookie", "sausage", "egg", "milk", "spice", "oil", "sauce", "salad",
+    "fish",
+    "cheese",
+    "bread",
+    "nut",
+    "seed",
+    "fast",
+    "drink",
+    "soft",
+    "beverage",
+    "soup",
+    "candy",
+    "alcoholic",
+    "crustacean",
+    "mollusk",
+    "snack",
+    "cereal",
+    "cookie",
+    "sausage",
+    "egg",
+    "milk",
+    "spice",
+    "oil",
+    "sauce",
+    "salad",
 }
 
 
@@ -62,10 +119,20 @@ class NutritionDatabase:
         self.foods: List[Food] = []
         with open(path, encoding="utf-8", newline="") as handle:
             for row in csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_NONE):
-                values = {k: float(v) if v else None for k, v in row.items() if k not in ("fdc_id", "source", "name")}
+                values = {
+                    k: float(v) if v else None
+                    for k, v in row.items()
+                    if k not in ("fdc_id", "source", "name")
+                }
                 tokens = tokenize(row["name"])
                 self.foods.append(
-                    Food(int(row["fdc_id"]), row["name"], values, set(tokens), tokens[0] if tokens else None)
+                    Food(
+                        int(row["fdc_id"]),
+                        row["name"],
+                        values,
+                        set(tokens),
+                        tokens[0] if tokens else None,
+                    )
                 )
         self._frequency: Dict[str, int] = {}
         for food in self.foods:
@@ -75,7 +142,9 @@ class NutritionDatabase:
     def _weight(self, token: str) -> float:
         return math.log((len(self.foods) + 1) / (self._frequency.get(token, 0) + 1))
 
-    def best(self, query: str, expected: Dict[str, float]) -> Optional[Tuple[Food, float]]:
+    def best(
+        self, query: str, expected: Dict[str, float]
+    ) -> Optional[Tuple[Food, float]]:
         wanted = set(tokenize(query))
         if not wanted:
             return None
@@ -87,7 +156,9 @@ class NutritionDatabase:
             if not shared:
                 continue
             weight = sum(map(self._weight, shared))
-            score = 0.7 * weight / total + 0.3 * weight / sum(map(self._weight, food.tokens))
+            score = 0.7 * weight / total + 0.3 * weight / sum(
+                map(self._weight, food.tokens)
+            )
             if (food.tokens & UNUSUAL) - wanted:
                 score *= 0.8
             if food.head not in wanted and food.head not in CATEGORY:
