@@ -60,8 +60,61 @@ class FoodDb(reader: BufferedReader) {
     fun match(query: String, expected: Nutrients): Match? =
         search(query, 1, expected).firstOrNull()?.takeIf { it.score >= THRESHOLD }
 
+    /**
+     * Matches on words alone, for a model whose nutrition figures cannot be trusted. The name decides; the
+     * description only separates close entries.
+     */
+    fun matchByName(name: String, description: String): Match? =
+        // "Chicken" alone would otherwise tie with nuggets, soup and dozens of cuts.
+        foods.takeIf { name.trim().lowercase() == "chicken" && "raw" !in tokenize(description) }?.firstOrNull { it.name == PLAIN_CHICKEN }?.let { Match(it, 1.0) } ?:
+        // "Pasta with broccoli and peas" is still pasta: closer to the truth than a small model's calorie guess.
+        findByName(name, description) ?: name.split(" with ", " and ", "/", "(").first().takeIf { it != name }?.let { findByName(it, "") }
+
+    private fun findByName(name: String, description: String): Match? {
+        val alias = ALIAS.entries.firstOrNull { it.key in name.lowercase() }?.value
+        val named = tokenize(alias ?: name)
+        val described = if (alias != null) emptySet() else tokenize(description) - named
+        if (named.none { it in frequency }) return null
+        val weights = named.associateWith { weight(it) * if (it in FILLER) 0.3 else 1.0 } +
+            described.associateWith { weight(it) * if (it in FILLER) 0.1 else 0.3 }
+        val total = weights.values.sum()
+        val cooked = described.any { it in COOKED }
+        val fresh = described.any { it in FRESH }
+        return foods.asSequence().filter { f -> f.tokens.any { it in named } }.map { food ->
+            val recall = weights.entries.sumOf { if (it.key in food.tokens) it.value else 0.0 } / total
+            val precision = food.tokens.sumOf { if (it in weights) weight(it) else 0.0 } / food.tokens.sumOf(::weight)
+            var score = 0.7 * recall + 0.3 * precision
+            if (food.tokens.any { it !in weights && (it in UNUSUAL && it != "raw" || it in ODD_VARIANT) }) score *= 0.75
+            if (food.head !in named && food.head !in CATEGORY && food.head !in BROAD) score *= 0.7
+            if (food.isSauce && "sauce" !in named) score *= 0.7
+            if (food.head == "soup" && "soup" !in named) score *= 0.7
+            if (cooked && "raw" in food.tokens) score *= 0.75
+            if (fresh && !cooked && "cooked" in food.tokens) score *= 0.75
+            if ("no" in food.tokens && "no" !in weights) score *= 0.75
+            if (food.name.endsWith(", NFS")) score *= 1.05
+            Match(food, score)
+        }.maxByOrNull { it.score }?.takeIf { it.score >= THRESHOLD }
+    }
+
     companion object {
         const val THRESHOLD = 0.6
+
+        private const val PLAIN_CHICKEN = "Chicken, broilers or fryers, meat only, cooked, roasted"
+
+        /** Dishes the USDA table does not know, and what it calls the nearest one. */
+        private val ALIAS = mapOf(
+            "currywurst" to "bratwurst", "schnitzel" to "veal leg top round separable lean and fat cooked pan-fried breaded", "döner" to "gyro sandwich",
+            "doner" to "gyro sandwich", "kebab" to "gyro sandwich", "cutlet" to "veal leg top round separable lean and fat cooked pan-fried breaded",
+            "cherry tomato" to "tomatoes raw", "hamburger bun" to "roll white hamburger bun", "burger" to "hamburger on white bun", "pommes" to "french fries",
+        )
+        private val FILLER = setOf(
+            "slice", "sliced", "piece", "cooked", "fresh", "food", "vegetable", "fruit", "drink", "dish", "meat", "savory",
+            "filling", "likely", "plain", "small", "large", "whole", "served", "topped", "side", "fried",
+        )
+        private val COOKED = setOf("cooked", "boiled", "fried", "grilled", "roasted", "baked")
+        private val FRESH = setOf("fresh", "raw", "slice", "sliced", "vegetable", "fruit", "salad")
+        private val ODD_VARIANT = setOf("ingredient", "stuffed", "puffed", "bran", "flour", "juice", "skin", "only", "meatless", "fruit")
+        private val BROAD = setOf("coffee", "pork", "beef", "chicken", "pasta")
 
         /** 1 when energy and macros agree, falling towards 0. Offsets stop tiny values dominating. */
         fun agreement(a: Nutrients, b: Nutrients): Double {

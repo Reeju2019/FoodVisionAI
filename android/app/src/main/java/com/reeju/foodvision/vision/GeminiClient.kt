@@ -1,5 +1,6 @@
 package com.reeju.foodvision.vision
 
+import com.reeju.foodvision.nutrition.Food
 import com.reeju.foodvision.nutrition.Nutrients
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -24,6 +25,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 
@@ -33,7 +35,9 @@ class VisionException(message: String, cause: Throwable? = null) : Exception(mes
 data class DetectedItem(
     val name: String, val query: String,
     val grams: Double, val gramsLow: Double, val gramsHigh: Double,
-    val per100g: Nutrients,
+    /** The model's own figures. Null when [food] was already chosen from the USDA table. */
+    val per100g: Nutrients?,
+    val food: Food? = null,
 )
 
 data class Detection(val dish: String, val items: List<DetectedItem>, val skipped: Int)
@@ -63,6 +67,8 @@ class GeminiClient(
 
     private suspend fun send(request: Request): Pair<Int, String> = try {
         runInterruptible(Dispatchers.IO) { http.newCall(request).execute().use { it.code to it.body.string() } }
+    } catch (e: InterruptedIOException) {
+        throw VisionException("Gemini took too long to answer. Try again, or use the phone's own AI in Settings.", e)
     } catch (e: IOException) {
         throw VisionException("Could not reach Gemini. Check your connection and try again.", e)
     }
@@ -97,6 +103,8 @@ class GeminiClient(
                 put("mime_type", "image/jpeg")
             }
         }
+        // Recognising a meal needs little reasoning, and long thinking can outlast the timeout.
+        putJsonObject("generation_config") { put("thinking_level", "low") }
         putJsonObject("response_format") {
             put("type", "text")
             put("mime_type", "application/json")

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -42,7 +44,8 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
-const val PRIVACY = "Your photo is shrunk, stripped of location, and sent to Google's Gemini API with your own API key. " +
+const val PRIVACY = "With recognition on this phone, your photo never leaves it. " +
+    "With Google cloud, the photo is shrunk, stripped of location, and sent to Google's Gemini API with your own key. " +
     "Google states that content sent on its free tier may be used to improve its products. " +
     "Meals and photos are kept on this phone. When you save a meal, its nutrition is written to Health Connect, " +
     "where Samsung Health can read it if you allow that. FoodVision reads nutrition data only to check its own entries."
@@ -76,7 +79,12 @@ fun App(model: AppViewModel) {
         onDismissRequest = {},
         confirmButton = { TextButton(model::cancelAnalysis) { Text("Cancel") } },
         title = { Text("Looking at your food") },
-        text = { LinearProgressIndicator(Modifier.fillMaxWidth()) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                state.progress?.let { Text(it) }
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
     )
 }
 
@@ -103,9 +111,9 @@ private fun Home(model: AppViewModel, state: UiState) {
         }
         item {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                Button({ if (model.hasKey()) pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, Modifier.weight(1f)) { Text("Choose photo") }
+                Button({ if (model.ready()) pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, Modifier.weight(1f)) { Text("Choose photo") }
                 OutlinedButton({
-                    if (!model.hasKey()) return@OutlinedButton
+                    if (!model.ready()) return@OutlinedButton
                     val file = File(context.cacheDir, "camera").apply { mkdirs() }.resolve("meal.jpg")
                     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
                     cameraFile = uri.toString()
@@ -164,20 +172,39 @@ private fun HealthCard(model: AppViewModel, status: HealthStatus) {
 }
 
 @Composable
+private fun Choice(title: String, detail: String, selected: Boolean, onSelect: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).selectable(selected, role = Role.RadioButton, onClick = onSelect).padding(vertical = 8.dp),
+    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    RadioButton(selected, null)
+    Column {
+        Text(title, fontWeight = FontWeight.Medium)
+        Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
 private fun SettingsScreen(model: AppViewModel, state: UiState) {
     val context = LocalContext.current
+    var cloud by remember { mutableStateOf(model.settings.useCloud) }
     var key by remember { mutableStateOf(model.settings.apiKey) }
     var geminiModel by remember { mutableStateOf(model.settings.model) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(14.dp)) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(
-            key, { key = it }, Modifier.fillMaxWidth(), label = { Text("Gemini API key") }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            supportingText = { Text("Create one at aistudio.google.com. It is encrypted on this phone.") },
-        )
-        OutlinedTextField(geminiModel, { geminiModel = it }, Modifier.fillMaxWidth(), label = { Text("Gemini model") }, singleLine = true)
+        Text("Food recognition", style = MaterialTheme.typography.titleMedium)
+        Choice("On this phone", "No key or internet needed. Photos stay on the phone.", !cloud) { cloud = false }
+        Choice("Google cloud", "A larger model. Needs a Gemini API key, and photos are sent to Google.", cloud) { cloud = true }
+        if (cloud) {
+            OutlinedTextField(
+                key, { key = it }, Modifier.fillMaxWidth(), label = { Text("Gemini API key") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                supportingText = { Text("Create one at aistudio.google.com. It is encrypted on this phone.") },
+            )
+            OutlinedTextField(geminiModel, { geminiModel = it }, Modifier.fillMaxWidth(), label = { Text("Gemini model") }, singleLine = true)
+        }
         Button({
+            model.settings.useCloud = cloud
             model.settings.apiKey = key
             model.settings.model = geminiModel
             model.open(Screen.HOME)

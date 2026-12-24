@@ -27,6 +27,7 @@ data class UiState(
     val draft: Meal? = null,
     val draftIsNew: Boolean = false,
     val analysing: Boolean = false,
+    val progress: String? = null,
     val message: String? = null,
     val health: HealthStatus = HealthStatus.CHECKING,
 )
@@ -35,6 +36,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val store = MealStore(app)
     private val health = HealthConnectWriter(app)
     private val gemini = GeminiClient(BuildConfig.GEMINI_BASE_URL)
+    private val phone = PhoneAnalyser()
     private val foods = viewModelScope.async(Dispatchers.IO) { FoodDb(app.assets.open("foods.tsv").bufferedReader()) }
     private val photos = File(app.filesDir, "photos").apply { mkdirs() }
     private val syncLock = Mutex()
@@ -56,15 +58,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // --- Photo to draft
 
-    /** Sends the user to Settings when no key is set. Checked before a photo is chosen, and again for shared photos. */
-    fun hasKey(): Boolean {
-        if (settings.apiKey.isNotBlank()) return true
-        _state.update { it.copy(screen = Screen.SETTINGS, message = "Add your Gemini API key first.") }
+    /** Sends the user to Settings when the cloud is chosen but no key is set. Checked before a photo is chosen, and again for shared photos. */
+    fun ready(): Boolean {
+        if (!settings.useCloud || settings.apiKey.isNotBlank()) return true
+        _state.update { it.copy(screen = Screen.SETTINGS, message = "Add your Gemini API key, or switch to the phone's own AI.") }
         return false
     }
 
     fun analyse(uri: Uri) {
-        if (_state.value.analysing || !hasKey()) return
+        if (_state.value.analysing || !ready()) return
         discardDraft()
         runAnalysis {
             val image = withContext(Dispatchers.IO) { ImagePrep.prepare(getApplication(), uri) }
@@ -93,7 +95,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun runAnalysis(block: suspend () -> Unit) {
         analysis = viewModelScope.launch {
-            _state.update { it.copy(analysing = true, message = null) }
+            _state.update { it.copy(analysing = true, progress = null, message = null) }
             try {
                 block()
             } catch (e: VisionException) {
@@ -105,13 +107,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun detect(jpeg: ByteArray, note: String): Triple<String, List<MealItem>, Int> {
-        val found = gemini.analyse(jpeg, note, settings.apiKey, settings.model)
         val db = foods.await()
+        val found = if (settings.useCloud) gemini.analyse(jpeg, note, settings.apiKey, settings.model)
+            else phone.analyse(jpeg, note, db) { text -> _state.update { it.copy(progress = text) } }
         val items = withContext(Dispatchers.Default) {
             found.items.map { d ->
-                val match = db.match(d.query, d.per100g)?.food
+                val match = d.food ?: d.per100g?.let { db.match(d.query, it)?.food }
                 MealItem(
-                    d.name, d.query, d.grams, d.gramsLow, d.gramsHigh, match?.per100g ?: d.per100g,
+                    d.name, d.query, d.grams, d.gramsLow, d.gramsHigh, match?.per100g ?: d.per100g!!,
                     if (match != null) Source.USDA else Source.AI_ESTIMATE, match?.name, match?.fdcId, d.per100g,
                 )
             }
@@ -122,7 +125,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun show(draft: Meal, isNew: Boolean, skipped: Int) = _state.update {
         it.copy(
             draft = draft, draftIsNew = isNew, screen = Screen.REVIEW,
-            message = if (skipped > 0) "$skipped item(s) had impossible values and were left out. Add them yourself if needed." else null,
+            message = when {
+                skipped > 0 -> "$skipped item(s) had impossible values and were left out. Add them yourself if needed."
+                !settings.useCloud && draft.items.any { i -> i.source == Source.AI_ESTIMATE } ->
+                    "Some foods are not in the USDA table, so their calories are a rough guess. Choose a similar food to improve them."
+                else -> null
+            },
         )
     }
 

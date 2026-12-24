@@ -18,6 +18,11 @@ class Settings(context: Context, file: String = "settings") {
         get() = prefs.getString("model", null) ?: DEFAULT_MODEL
         set(v) = prefs.edit { putString("model", v.trim().ifEmpty { DEFAULT_MODEL }) }
 
+    /** The phone's own model by default: no key, no internet. */
+    var useCloud: Boolean
+        get() = prefs.getBoolean("use_cloud", false)
+        set(v) = prefs.edit { putBoolean("use_cloud", v) }
+
     /** Encrypted with a key that never leaves the phone's Keystore. Empty when unset or unreadable. */
     var apiKey: String
         get() = runCatching {
