@@ -5,9 +5,9 @@ id: ISSUE-001
 status: open
 severity: high
 area: Samsung Health
-details: Samsung documents two-way Health Connect sync and lists NutritionRecord, but users of other apps report food not appearing in Samsung Health. On 2026-12-24 a meal reached Health Connect on the S26 Ultra but not Samsung Health, which has not read Health Connect and is not listed as connected.
+details: Samsung documents two-way Health Connect sync and lists NutritionRecord, but users of other apps report food not appearing in Samsung Health. On 2026-12-24 a meal reached Health Connect on the S26 Ultra but not Samsung Health, which has not read Health Connect. Its settings say Health Connect "Access allowed" and it holds Nutrition permission, but "Consent to the processing of health and wellness data" is off. Users with the same sync failure fixed it by turning that on. Likely cause, not yet confirmed here.
 references: [PRD A4]
-resolution: Owner links Health Connect inside Samsung Health, then retest. If it still fails, request a Samsung Health Data SDK partnership and add a second HealthWriter.
+resolution: Owner turns on that consent (Samsung Health > Settings > Privacy), then retest. If it works, add the step to the in-app help and README. If it still fails, request a Samsung Health Data SDK partnership and add a second HealthWriter.
 ```
 ```yaml
 id: ISSUE-002

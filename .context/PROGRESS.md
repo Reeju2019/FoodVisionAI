@@ -3,7 +3,7 @@
 Current milestone: M4
 Completed: TASK-001, TASK-002, TASK-004
 Active: TASK-003
-Next: owner links Samsung Health to Health Connect, then check that the test meal appears under Food
+Next: owner turns on the health data consent in Samsung Health (ISSUE-001), then check that the test meal appears under Food
 
 ## Verification, 2026-12-23
 Passed on an Android 16 emulator:
