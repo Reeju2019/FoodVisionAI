@@ -6,4 +6,4 @@ Tests the Colab client, backend switcher, and operator integration.
 
 import asyncio
 import pytest
-from unittest.mock import Mock, patc
+from unittest.mock import Mock, patch
