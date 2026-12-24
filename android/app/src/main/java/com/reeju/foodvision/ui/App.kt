@@ -216,7 +216,7 @@ private fun SettingsScreen(model: AppViewModel, state: UiState) {
             HealthStatus.CHECKING -> Text("Checking Health Connect.")
             else -> HealthCard(model, state.health)
         }
-        Text("In Samsung Health, open Settings, then Health Connect, and allow it to read Nutrition. Saved meals should then appear under Food.")
+        Text("In Samsung Health, open Settings. Under Health Connect, allow it to read Nutrition. Under Privacy, turn on consent to the processing of health and wellness data. If a meal does not appear under Food, open Sync with Samsung Cloud and tap Sync now. That also sends your Samsung Health data to your Samsung account.")
         val samsung = context.packageManager.getLaunchIntentForPackage("com.sec.android.app.shealth")
         if (samsung != null) OutlinedButton({ context.startActivity(samsung) }) { Text("Open Samsung Health") }
         else Text("Samsung Health is not installed on this device.")

@@ -22,7 +22,7 @@ verification: Client tests on MockWebServer; gallery flow on emulator against a 
 ```
 ```yaml
 id: TASK-003
-status: in_progress
+status: completed
 purpose: Prove it on the S26 Ultra
 batch_scope: Pair, install, log a gallery photo, check Samsung Health
 steps: [pair phone, run phone-test.ps1, enter Gemini key on phone, log a meal, look in Samsung Health]

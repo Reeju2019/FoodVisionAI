@@ -1,9 +1,9 @@
 # PROGRESS
 
 Current milestone: M4
-Completed: TASK-001, TASK-002, TASK-004
-Active: TASK-003
-Next: owner turns on the health data consent in Samsung Health (ISSUE-001), then check that the test meal appears under Food
+Completed: TASK-001, TASK-002, TASK-003, TASK-004
+Active: none
+Next: see whether new meals reach Samsung Health without tapping Sync now
 
 ## Verification, 2026-12-23
 Passed on an Android 16 emulator:
@@ -17,11 +17,11 @@ Passed on an Android 16 emulator:
 On the S26 Ultra (Android 17, Samsung Health 7.2), 2026-12-24: installs and opens; FoodVision and Samsung Health both hold Nutrition permission.
 - On-phone recognition: 16 web photos, 0.3 to 7 s each. Bicycle rejected. Misread: masala dosa as pork roll, currywurst as burger, baked beans as chickpeas; sushi platter poor.
 - Photo shared to the app, reviewed, saved, and read back from Health Connect (banana, 107 kcal).
-- Samsung Health still shows 0 kcal. Health Connect's 24 h access log has no read by Samsung Health, and it is missing from the connected apps.
+- A4 passed: the meal shows in Samsung Health under Breakfast (106 kcal; carbs 27.4 g, fat 0.3 g, protein 1.3 g), after the health data consent and Sync now (ISSUE-001).
 - 12 JVM tests pass.
 
 Not verified:
-- Whether Samsung Health shows the meals (A4)
+- How soon new meals reach Samsung Health without Sync now
 - Portion accuracy against weighed meals; cloud Gemini recognition
 - Taking a photo with the camera button
 - The web page with MongoDB running
