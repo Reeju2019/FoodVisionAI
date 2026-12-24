@@ -5,6 +5,8 @@ This file contains the integration code to use Recipe1M+ model in your existing 
 Add these methods to your existing VisionModel class.
 """
 
+import os
+
 import torch
 import torchvision.transforms as transforms
 import numpy as np
