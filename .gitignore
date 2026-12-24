@@ -222,3 +222,5 @@ desktop.ini
 # Production
 .env.production
 docker-compose.override.yml
+# Built app
+*.apk
