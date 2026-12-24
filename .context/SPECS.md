@@ -14,7 +14,10 @@ Photo -> ImagePrep (rotate, max 1536 px, JPEG, metadata dropped)
 ## Layout (`android/app/src/main/java/com/reeju/foodvision`)
 `nutrition/` model, USDA table, matcher · `vision/` image prep, Gemini · `health/` writer interface and Health Connect · `data/` meals, settings · `ui/` screens and view model.
 
-## Gemini contract
+## On-phone recognition (default)
+ML Kit GenAI Prompt API 1.0.0, Gemini Nano through AICore; needs the app in the foreground. The model returns `name | description | grams`, one food per line. Its nutrition figures were wrong (cooked rice 350 kcal), so `FoodDb.matchByName` picks the USDA entry from the words alone. Only foods without a match use a model estimate, labelled as such. Weight range is fixed at +/-40%.
+
+## Gemini cloud contract (optional)
 `POST /v1beta/interactions`, header `x-goog-api-key`, `store=false`, default model `gemini-3.8-flash` (free tier listed 2026-12-23), editable in Settings. Item fields: name, search_query, grams, grams_low, grams_high, kcal/protein/carbs/fat per 100 g. Text is read from the last `model_output` step.
 
 ## Nutrition data

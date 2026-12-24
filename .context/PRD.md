@@ -39,7 +39,7 @@ Play Store release, accounts, cloud sync, medical advice, iOS.
 | FR9 | Meal time defaults to when the photo was taken |
 
 ## Data and privacy
-- Photos are downscaled and sent to Google's Gemini API with the user's own key; `store=false` is requested. Google says free-tier content may be used to improve its products.
+- Recognition runs on the phone by default and photos stay there. If the user chooses Google cloud, photos are downscaled and sent to Google's Gemini API with the user's own key; `store=false` is requested. Google says free-tier content may be used to improve its products.
 - The key is encrypted with Android Keystore and excluded from backup. It is never in the repo or APK.
 - Meals stay on the phone. Location EXIF is not sent.
 

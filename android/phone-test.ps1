@@ -37,7 +37,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Install failed.' }
 Write-Host @'
 
 On the phone:
- 1. FoodVision > Settings: paste your Gemini API key, Save settings
+ 1. FoodVision needs no key: it uses the AI built into the phone
  2. Connect > allow Nutrition
  3. Samsung Health > Settings > Health Connect: allow reading Nutrition
  4. FoodVision > Choose photo, check the grams, Save meal
