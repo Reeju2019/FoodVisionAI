@@ -19,7 +19,7 @@ Turn on wireless debugging, then run:
 powershell -ExecutionPolicy Bypass -File android\phone-test.ps1
 ```
 
-It pairs the phone, installs the app and lists the remaining steps: connect Health Connect, and allow Samsung Health to read Nutrition from it. In Samsung Health > Settings > Privacy, "Consent to the processing of health and wellness data" must also be on. If a meal is missing from Food, tap Settings > Sync with Samsung Cloud > Sync now (this also syncs your data to your Samsung account).
+It pairs the phone, installs the app and lists the remaining steps: connect Health Connect, and allow Samsung Health to read Nutrition from it. In Samsung Health > Settings > Privacy, "Consent to the processing of health and wellness data" must also be on. After saving a meal, pull down on the Samsung Health home screen; the meal can take a minute or two to appear under Food.
 
 ### Build and test
 

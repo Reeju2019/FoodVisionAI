@@ -7,7 +7,7 @@ severity: high
 area: Samsung Health
 details: Samsung documents two-way Health Connect sync and lists NutritionRecord, but users of other apps report food not appearing in Samsung Health. On 2026-12-24 a meal reached Health Connect on the S26 Ultra but not Samsung Health, which has not read Health Connect. Its settings say Health Connect "Access allowed" and it holds Nutrition permission, but "Consent to the processing of health and wellness data" is off.
 references: [PRD A4]
-resolution: Owner turned the consent on. Samsung Health still had not read Health Connect a few minutes later; tapping Sync now under Sync with Samsung Cloud was followed by a Nutrition read at 11:42 and the meal under Food (106 kcal). Steps added to the in-app help and README. How soon later meals import without Sync now is not measured.
+resolution: Owner turned the consent on. Samsung Health still had not read Health Connect a few minutes later; tapping Sync now under Sync with Samsung Cloud was followed by a Nutrition read at 11:42 and the meal under Food (106 kcal). A second meal saved at 12:29 appeared by 12:32 without Sync now, after pulling down on the Samsung Health home screen. In-app help and README describe both steps.
 ```
 ```yaml
 id: ISSUE-002
