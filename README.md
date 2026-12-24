@@ -7,7 +7,7 @@ Turn a food photo into an itemised, editable nutrition estimate. The Android app
 Choose, take or share a food photo. The AI built into the phone (Gemini Nano) identifies the items and estimates their weight, with no key or internet; nutrition comes from 13,653 USDA FoodData Central foods bundled in the app. You check the result, then save.
 
 - Every number shows its source: a named USDA food, or "AI estimate" when there is no close match.
-- Weights, foods, meal type and time can be changed before or after saving. Edits and deletions update Health Connect.
+- Weights, foods, meal type and time can be changed before or after saving. Edits and deletions update Health Connect, and deletions reach Samsung Health too.
 - Portion weight from a single photo is a rough guess. The app shows a likely range; a kitchen scale is better.
 - Recognition runs on the phone by default, so photos stay there. Settings also offers Google cloud with your own Gemini key, encrypted on the phone: photos are then shrunk, stripped of location and sent to Google, which says free-tier content may be used to improve its products.
 

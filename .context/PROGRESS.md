@@ -3,7 +3,7 @@
 Current milestone: M4
 Completed: TASK-001, TASK-002, TASK-003, TASK-004
 Active: none
-Next: check that deleting a meal also removes it from Samsung Health
+Next: weigh a few meals to measure portion accuracy (ISSUE-003)
 
 ## Verification, 2026-12-23
 Passed on an Android 16 emulator:
@@ -19,10 +19,10 @@ On the S26 Ultra (Android 17, Samsung Health 7.2), 2026-12-24: installs and open
 - Photo shared to the app, reviewed, saved, and read back from Health Connect (banana, 107 kcal).
 - A pizza photo chosen with the gallery picker reached Samsung Health in under 3 minutes without Sync now (106 to 1,178 kcal), after pulling down to refresh.
 - A4 passed: the meal shows in Samsung Health under Breakfast (106 kcal; carbs 27.4 g, fat 0.3 g, protein 1.3 g), after the health data consent and Sync now (ISSUE-001).
+- Deleting two meals in FoodVision removed them from Samsung Health within about 3 minutes, after pulling down to refresh (1,178 to 165 kcal, the remaining meal).
 - 12 JVM tests pass.
 
 Not verified:
-- Whether deleting a meal in FoodVision removes it from Samsung Health
 - Portion accuracy against weighed meals; cloud Gemini recognition
 - Taking a photo with the camera button
 - The web page with MongoDB running
