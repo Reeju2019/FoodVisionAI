@@ -138,6 +138,7 @@ jobs:
       with:
         context: .
         push: false
+        load: true  # so the next step can run the image
         tags: foodvision-ai:test
         cache-from: type=gha
         cache-to: type=gha,mode=max
