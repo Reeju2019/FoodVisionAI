@@ -29,6 +29,8 @@ Other phones, on emulators, 2026-12-24:
 - A 320 dp wide screen with 1.3x text fits.
 - 12 JVM tests pass; lint has no errors, so no call is too new for Android 9.
 
+Journey map look, on an Android 16 emulator, 2026-12-24: Home (empty, with a meal), Review, food search and Settings, dark mode, and a small screen with 1.3x text.
+
 Not verified:
 - This version on the S26 Ultra, including that recognition on the phone still works
 - Health Connect as a separate app on Android 13 and older; any real phone besides the S26 Ultra (ISSUE-004)

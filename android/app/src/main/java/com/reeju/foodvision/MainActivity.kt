@@ -1,10 +1,12 @@
 package com.reeju.foodvision
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
@@ -14,12 +16,15 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import com.reeju.foodvision.ui.*
 
+/** The app is light in dark mode too, so the clock and icons stay dark. */
+private val lightBars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+
 class MainActivity : ComponentActivity() {
     private val model: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(lightBars, lightBars)
         setContent { FoodVisionTheme { App(model) } }
         if (savedInstanceState == null) receive(intent)
     }
@@ -45,7 +50,7 @@ class MainActivity : ComponentActivity() {
 class PrivacyActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(lightBars, lightBars)
         setContent {
             FoodVisionTheme {
                 Scaffold { pad ->

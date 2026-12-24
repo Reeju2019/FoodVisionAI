@@ -1,2 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><style name="Theme.FoodVision" parent="android:Theme.Material.Light.NoActionBar" /></resources>
+<resources>
+    <style name="Theme.FoodVision" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- The date and time pickers use this. -->
+        <item name="android:colorAccent">@color/red</item>
+        <item name="android:windowBackground">@color/sky</item>
+    </style>
+</resources>

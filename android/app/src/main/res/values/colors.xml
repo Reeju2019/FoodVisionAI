@@ -1,1 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?><resources><color name="icon_bg">#1F6B45</color></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sky">#9ADCF2</color>
+    <color name="red">#C92F1B</color>
+</resources>

@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -58,13 +57,13 @@ fun Review(model: AppViewModel, meal: Meal, isNew: Boolean) {
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 MealKind.entries.forEach { k ->
-                    FilterChip(meal.kind == k, { model.change { it.copy(kind = k) } }, { Text(k.label, maxLines = 1, style = MaterialTheme.typography.labelMedium) })
+                    Chip(k.label, meal.kind == k) { model.change { it.copy(kind = k) } }
                 }
             }
             WhenButton(meal.time) { t -> model.change { it.copy(time = t) } }
         }
         itemsIndexed(meal.items) { i, item -> ItemCard(model, meal.id, meal.items.size, i, item) { searching = i } }
-        item { TextButton({ searching = ADD }) { Text("Add food") } }
+        item { SecondaryButton("Add food", { searching = ADD }, Modifier.fillMaxWidth()) }
         if (meal.photo != null && model.canRecognise()) item {
             OutlinedTextField(
                 note, { note = it }, Modifier.fillMaxWidth(), label = { Text("Tell it more") },
@@ -73,7 +72,7 @@ fun Review(model: AppViewModel, meal: Meal, isNew: Boolean) {
             TextButton({ model.reanalyse(note) }, enabled = note.isNotBlank()) { Text("Analyse again") }
         }
         item {
-            Button(model::save, Modifier.fillMaxWidth(), enabled = valid) { Text("Save meal") }
+            PrimaryButton("Save meal", model::save, Modifier.fillMaxWidth(), enabled = valid)
             if (meal.items.isEmpty()) Text("Add at least one food.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             else if (!valid) Text("Every item needs a weight above 0 g.", color = MaterialTheme.colorScheme.error)
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
@@ -102,11 +101,11 @@ fun Review(model: AppViewModel, meal: Meal, isNew: Boolean) {
 private fun ItemCard(model: AppViewModel, mealId: String, count: Int, index: Int, item: MealItem, onChange: () -> Unit) {
     // Text is held apart from the number so the field can be empty while typing.
     var grams by remember(mealId, count, index, item.name) { mutableStateOf(item.grams.roundToInt().toString()) }
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(Leaf, Ink)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(item.name, fontWeight = FontWeight.Medium)
+                    Text(item.name, style = MaterialTheme.typography.titleSmall)
                     Text("${item.nutrients.kcal.roundToInt()} kcal", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 OutlinedTextField(
@@ -163,7 +162,7 @@ private fun FoodSearch(model: AppViewModel, initial: String, onDismiss: () -> Un
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(results, key = { it.fdcId }) { food ->
                         Column(Modifier.fillMaxWidth().clickable { onPick(food) }.padding(vertical = 10.dp)) {
-                            Text(food.name)
+                            Text(food.name, style = MaterialTheme.typography.labelLarge)
                             Text("${food.per100g.kcal.roundToInt()} kcal per 100 g", style = MaterialTheme.typography.bodySmall)
                         }
                     }
