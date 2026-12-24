@@ -40,3 +40,13 @@ dependencies: [TASK-001]
 references: [PRD G2 G4, ROADMAP M5]
 verification: New unit tests pass
 ```
+```yaml
+id: TASK-005
+status: done
+purpose: Work on phones other than the S26 Ultra
+batch_scope: Android 9 and newer, phones without built-in AI, Health Connect as a separate app
+steps: [minSdk 28, manual entry, Health Connect install card, neutral wording, emulator runs on Android 9, 13 and 16]
+dependencies: [TASK-002]
+references: [SPECS Other phones, ISSUE-004]
+verification: Device tests and manual flows per Android version, listed in PROGRESS
+```

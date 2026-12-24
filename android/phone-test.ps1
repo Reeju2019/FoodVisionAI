@@ -37,7 +37,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Install failed.' }
 Write-Host @'
 
 On the phone:
- 1. FoodVision needs no key: it uses the AI built into the phone
+ 1. FoodVision uses the AI built into the phone. Phones without it: add foods by hand, or set up Google cloud in Settings
  2. Connect > allow Nutrition
  3. Samsung Health > Settings > Health Connect: allow reading Nutrition
  4. FoodVision > Choose photo, check the grams, Save meal

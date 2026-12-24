@@ -14,10 +14,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Recognises food with the model built into the phone (Gemini Nano). No key, no internet, nothing leaves the phone. */
 class PhoneAnalyser {
     private val model by lazy { Generation.getClient() }
+
+    /** False only when the phone says it has no such model, as most phones do. Other trouble is left for [analyse] to report. */
+    suspend fun supported(): Boolean = try {
+        withTimeoutOrNull(10_000) { model.checkStatus() } != FeatureStatus.UNAVAILABLE
+    } catch (e: GenAiException) {
+        e.errorCode !in NO_MODEL
+    }
 
     suspend fun analyse(jpeg: ByteArray, note: String, db: FoodDb, onProgress: (String?) -> Unit): Detection = try {
         prepare(onProgress)
@@ -76,6 +84,11 @@ class PhoneAnalyser {
     }
 
     companion object {
+        private val NO_MODEL = setOf(
+            GenAiException.ErrorCode.NOT_AVAILABLE, GenAiException.ErrorCode.NOT_SUPPORTED,
+            GenAiException.ErrorCode.FEATURE_NOT_FOUND, GenAiException.ErrorCode.AICORE_INCOMPATIBLE,
+        )
+
         private const val PROMPT =
             "List every food and drink in this photo, one per line, in exactly this format:\n" +
                 "specific name | plain description: main food first, then type and cooking | grams\n" +

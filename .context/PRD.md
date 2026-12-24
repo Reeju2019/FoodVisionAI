@@ -7,7 +7,7 @@ Photograph a meal on a Galaxy phone, correct the estimate in seconds, and have i
 Manual food logging is slow. The original FoodVisionAI could not be used on a phone, never showed the photo to its language model, estimated no portions, and looked calories up in a table of five dishes.
 
 ## Users
-One user: the repository owner, on a Galaxy S26 Ultra. Eats German and Indian food often.
+First user: the repository owner, on a Galaxy S26 Ultra. Since 2026-12-24 it should also work on other phones with Android 9 or newer. Eats German and Indian food often.
 
 ## Goals
 - G1 Gallery, camera or share-sheet photo to reviewed meal in under a minute.

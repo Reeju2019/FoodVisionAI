@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.health.READ_NUTRITION" />
     <queries>
         <package android:name="com.sec.android.app.shealth" />
+        <!-- Before Android 14, Health Connect is an app of its own. -->
+        <package android:name="com.google.android.apps.healthdata" />
     </queries>
 
     <application
@@ -30,7 +32,13 @@
         </activity>
 
         <!-- Health Connect opens this to show why the app wants nutrition access. -->
-        <activity android:name=".PrivacyActivity" android:exported="true" />
+        <activity android:name=".PrivacyActivity" android:exported="true">
+            <!-- Android 13 and older -->
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <!-- Android 14 and newer -->
         <activity-alias
             android:name=".HealthPermissionUsage"
             android:exported="true"

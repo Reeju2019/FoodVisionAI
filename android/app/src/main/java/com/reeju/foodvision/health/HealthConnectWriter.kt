@@ -22,6 +22,9 @@ class HealthConnectWriter(private val context: Context) : HealthWriter {
 
     fun available() = HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
 
+    /** Before Android 14, Health Connect is a separate app that may be missing or too old. */
+    fun installable() = HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED
+
     override suspend fun ready() =
         available() && WRITE in client.permissionController.getGrantedPermissions()
 

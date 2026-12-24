@@ -8,6 +8,7 @@ import com.reeju.foodvision.health.HealthConnectWriter
 import com.reeju.foodvision.nutrition.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,10 +22,17 @@ class HealthConnectTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val writer = HealthConnectWriter(context)
 
-    @Before fun grant() = listOf("WRITE_NUTRITION", "READ_NUTRITION").forEach {
-        val fd = InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("pm grant ${context.packageName} android.permission.health.$it")
-        ParcelFileDescriptor.AutoCloseInputStream(fd).use { s -> s.readBytes() }
+    @Before fun grant() {
+        // Before Android 14 it is a separate app, which emulators lack.
+        assumeTrue("needs Health Connect", writer.available())
+        if (runBlocking { writer.ready() }) return
+        listOf("WRITE_NUTRITION", "READ_NUTRITION").forEach {
+            val fd = InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("pm grant ${context.packageName} android.permission.health.$it")
+            ParcelFileDescriptor.AutoCloseInputStream(fd).use { s -> s.readBytes() }
+        }
+        // Health Connect refuses writes for a moment after a shell grant. Granting on its own screen has no such delay.
+        Thread.sleep(3000)
     }
 
     private fun item(grams: Double) = MealItem(

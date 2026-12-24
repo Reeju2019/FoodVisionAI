@@ -19,7 +19,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 enum class Screen { HOME, REVIEW, SETTINGS }
-enum class HealthStatus { CHECKING, UNAVAILABLE, NOT_CONNECTED, CONNECTED }
+enum class HealthStatus { CHECKING, UNAVAILABLE, INSTALLABLE, NOT_CONNECTED, CONNECTED }
 
 data class UiState(
     val screen: Screen = Screen.HOME,
@@ -30,6 +30,8 @@ data class UiState(
     val progress: String? = null,
     val message: String? = null,
     val health: HealthStatus = HealthStatus.CHECKING,
+    /** Null until the phone has answered. */
+    val phoneAi: Boolean? = null,
 )
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -58,6 +60,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // --- Photo to draft
 
+    /** Checked again whenever the app opens: a system update can add the model. */
+    fun checkPhoneAi() { viewModelScope.launch { phoneAi() } }
+
+    private suspend fun phoneAi() = phone.supported().also { found -> _state.update { it.copy(phoneAi = found) } }
+
+    /** False when foods have to be added by hand. */
+    fun canRecognise() = settings.useCloud || _state.value.phoneAi != false
+
+    /** A meal without a photo, for any phone. */
+    fun addByHand() = _state.update {
+        it.copy(draft = blank(UUID.randomUUID().toString(), Instant.now(), null), draftIsNew = true, screen = Screen.REVIEW)
+    }
+
+    private fun blank(id: String, time: Instant, photo: String?) =
+        Meal(id, "", MealKind.at(time.atZone(ZoneId.systemDefault()).toLocalTime()), time, photo, emptyList())
+
     /** Sends the user to Settings when the cloud is chosen but no key is set. Checked before a photo is chosen, and again for shared photos. */
     fun ready(): Boolean {
         if (!settings.useCloud || settings.apiKey.isNotBlank()) return true
@@ -72,11 +90,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val image = withContext(Dispatchers.IO) { ImagePrep.prepare(getApplication(), uri) }
             val id = UUID.randomUUID().toString()
             val time = image.takenAt ?: Instant.now()
-            val (dish, items, skipped) = detect(image.jpeg, "")
+            val found = if (settings.useCloud || phoneAi()) detect(image.jpeg, "") else null
             val photo = File(photos, "$id.jpg")
             withContext(Dispatchers.IO) { photo.writeBytes(image.jpeg) }
-            val kind = MealKind.at(time.atZone(ZoneId.systemDefault()).toLocalTime())
-            show(Meal(id, dish, kind, time, photo.path, items), isNew = true, skipped)
+            val draft = blank(id, time, photo.path)
+            if (found != null) show(draft.copy(name = found.first, items = found.second), isNew = true, found.third)
+            else _state.update {
+                it.copy(
+                    draft = draft, draftIsNew = true, screen = Screen.REVIEW,
+                    message = "This phone has no built-in food recognition. Tap Add food to enter what you ate.",
+                )
+            }
         }
     }
 
@@ -170,7 +194,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val s = _state.value
         val draft = s.draft ?: return
         val meal = draft.copy(
-            name = draft.name.ifBlank { "Meal" }, sync = SyncState.PENDING,
+            name = draft.name.ifBlank { draft.items.take(3).joinToString(", ") { it.name.substringBefore(',') }.take(80) }, sync = SyncState.PENDING,
             version = if (s.draftIsNew) 1 else draft.version + 1,
         )
         _state.update { it.copy(draft = null, draftIsNew = false, screen = Screen.HOME) }
@@ -178,7 +202,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             withContext(Dispatchers.IO) { store.save(meal) }
             sync()
             val synced = _state.value.meals.any { it.id == meal.id && it.sync == SyncState.SYNCED }
-            say(if (synced) "Saved and sent to Health Connect" else "Saved on this phone only. Health Connect is still waiting.")
+            say(if (synced) "Saved and sent to Health Connect" else "Saved on this phone. It is not in Health Connect yet.")
         }
     }
 
@@ -199,6 +223,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun sync() = syncLock.withLock {
         val status = try {
             when {
+                health.installable() -> HealthStatus.INSTALLABLE
                 !health.available() -> HealthStatus.UNAVAILABLE
                 health.ready() -> HealthStatus.CONNECTED
                 else -> HealthStatus.NOT_CONNECTED

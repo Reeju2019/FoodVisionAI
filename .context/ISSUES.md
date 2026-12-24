@@ -27,3 +27,12 @@ details: On-phone recognition was checked on 16 web photos; weights are unmeasur
 references: [PRD G2]
 resolution: Compare several weighed meals.
 ```
+```yaml
+id: ISSUE-004
+status: open
+severity: medium
+area: Compatibility
+details: Health Connect as a separate app (Android 9 to 13) is untested, because emulators lack it and the Play Store needs a sign-in. The app follows the documented setup for it. No phone other than the S26 Ultra has been tried.
+references: [TASK-005]
+resolution: Install on a real phone with Android 13 or older and log one meal.
+```

@@ -9,7 +9,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "com.reeju.foodvision"
-        minSdk = 34
+        minSdk = 28 // Android 9: the oldest that Health Connect supports
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"

@@ -56,7 +56,7 @@ fun Review(model: AppViewModel, meal: Meal, isNew: Boolean) {
             total?.let { Macros(it) }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 MealKind.entries.forEach { k ->
                     FilterChip(meal.kind == k, { model.change { it.copy(kind = k) } }, { Text(k.label, maxLines = 1, style = MaterialTheme.typography.labelMedium) })
                 }
@@ -65,7 +65,7 @@ fun Review(model: AppViewModel, meal: Meal, isNew: Boolean) {
         }
         itemsIndexed(meal.items) { i, item -> ItemCard(model, meal.id, meal.items.size, i, item) { searching = i } }
         item { TextButton({ searching = ADD }) { Text("Add food") } }
-        if (meal.photo != null) item {
+        if (meal.photo != null && model.canRecognise()) item {
             OutlinedTextField(
                 note, { note = it }, Modifier.fillMaxWidth(), label = { Text("Tell it more") },
                 supportingText = { Text("For example: I ate half, or the sauce is peanut") },
@@ -74,7 +74,8 @@ fun Review(model: AppViewModel, meal: Meal, isNew: Boolean) {
         }
         item {
             Button(model::save, Modifier.fillMaxWidth(), enabled = valid) { Text("Save meal") }
-            if (!valid) Text("Every item needs a weight above 0 g.", color = MaterialTheme.colorScheme.error)
+            if (meal.items.isEmpty()) Text("Add at least one food.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else if (!valid) Text("Every item needs a weight above 0 g.", color = MaterialTheme.colorScheme.error)
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 TextButton(model::discardDraft) { Text(if (isNew) "Discard" else "Cancel") }
                 if (!isNew) TextButton({ confirmDelete = true }) { Text("Delete meal", color = MaterialTheme.colorScheme.error) }

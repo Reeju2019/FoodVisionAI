@@ -1,6 +1,10 @@
 package com.reeju.foodvision.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -48,12 +52,19 @@ const val PRIVACY = "With recognition on this phone, your photo never leaves it.
     "With Google cloud, the photo is shrunk, stripped of location, and sent to Google's Gemini API with your own key. " +
     "Google states that content sent on its free tier may be used to improve its products. " +
     "Meals and photos are kept on this phone. When you save a meal, its nutrition is written to Health Connect, " +
-    "where Samsung Health can read it if you allow that. FoodVision reads nutrition data only to check its own entries."
+    "where health apps you allow, such as Samsung Health, can read it. FoodVision reads nutrition data only to check its own entries."
 
 @Composable
 fun FoodVisionTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    MaterialTheme(if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context), content = content)
+    val dark = isSystemInDarkTheme()
+    val colors = when {
+        // Colours from the wallpaper arrived with Android 12.
+        Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        dark -> darkColorScheme()
+        else -> lightColorScheme()
+    }
+    MaterialTheme(colors, content = content)
 }
 
 @Composable
@@ -117,11 +128,20 @@ private fun Home(model: AppViewModel, state: UiState) {
                     val file = File(context.cacheDir, "camera").apply { mkdirs() }.resolve("meal.jpg")
                     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
                     cameraFile = uri.toString()
-                    camera.launch(uri)
+                    try { camera.launch(uri) } catch (_: ActivityNotFoundException) { model.say("No camera app found on this phone.") }
                 }, Modifier.weight(1f)) { Text("Take photo") }
             }
+            TextButton(model::addByHand) { Text("Add without a photo") }
         }
-        if (state.health == HealthStatus.NOT_CONNECTED || state.health == HealthStatus.UNAVAILABLE) item { HealthCard(model, state.health) }
+        if (!model.canRecognise()) item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("This phone has no built-in food recognition. Add foods yourself, or let Google cloud recognise them with your own Gemini API key.")
+                    TextButton({ model.open(Screen.SETTINGS) }) { Text("Recognition settings") }
+                }
+            }
+        }
+        if (state.health != HealthStatus.CONNECTED && state.health != HealthStatus.CHECKING) item { HealthCard(model, state.health) }
         if (state.meals.isEmpty()) item { Text("Meals you save will be listed here.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         days.forEach { (day, meals) ->
             if (day != LocalDate.now()) item(day.toString()) {
@@ -151,22 +171,42 @@ private fun MealRow(meal: Meal, onClick: () -> Unit) = Row(
 
 @Composable
 fun Macros(n: Nutrients) = Text(
-    "Protein ${n.protein.roundToInt()} g   Carbs ${n.carbs.roundToInt()} g   Fat ${n.fat.roundToInt()} g",
+    "Protein\u00A0${n.protein.roundToInt()}\u00A0g   Carbs\u00A0${n.carbs.roundToInt()}\u00A0g   Fat\u00A0${n.fat.roundToInt()}\u00A0g",
     color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
 @Composable
 private fun HealthCard(model: AppViewModel, status: HealthStatus) {
     val request = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
-        if (HealthConnectWriter.WRITE !in granted) model.say("Not connected. You can also allow it in Android Settings, Health Connect, App permissions.")
+        if (HealthConnectWriter.WRITE !in granted) model.say("Not connected. You can also allow it in Health Connect, under App permissions.")
         model.refreshHealth()
     }
+    val context = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (status == HealthStatus.UNAVAILABLE) Text("Health Connect is not available, so meals stay on this phone.") else {
-                Text("Connect to Health Connect so Samsung Health can pick up your meals.")
-                Button({ request.launch(HealthConnectWriter.PERMISSIONS) }) { Text("Connect") }
+            when (status) {
+                HealthStatus.UNAVAILABLE -> Text("Health Connect is not available, so meals stay on this phone.")
+                HealthStatus.INSTALLABLE -> {
+                    Text("Install or update Health Connect to share meals with your health app. Until then they stay on this phone.")
+                    Button({ if (!openHealthConnectInStore(context)) model.say("Could not open the Play Store.") }) { Text("Get Health Connect") }
+                }
+                else -> {
+                    Text("Connect to Health Connect so health apps such as Samsung Health can pick up your meals.")
+                    Button({ request.launch(HealthConnectWriter.PERMISSIONS) }) { Text("Connect") }
+                }
             }
+        }
+    }
+}
+
+private fun openHealthConnectInStore(context: Context): Boolean {
+    val page = "details?id=com.google.android.apps.healthdata"
+    return listOf("market://$page", "https://play.google.com/store/apps/$page").any {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
         }
     }
 }
@@ -192,7 +232,7 @@ private fun SettingsScreen(model: AppViewModel, state: UiState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(14.dp)) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium)
         Text("Food recognition", style = MaterialTheme.typography.titleMedium)
-        Choice("On this phone", "No key or internet needed. Photos stay on the phone.", !cloud) { cloud = false }
+        Choice("On this phone", if (state.phoneAi == false) "Not available on this phone. You add the foods yourself." else "No key or internet needed. Photos stay on the phone.", !cloud) { cloud = false }
         Choice("Google cloud", "A larger model. Needs a Gemini API key, and photos are sent to Google.", cloud) { cloud = true }
         if (cloud) {
             OutlinedTextField(
@@ -210,16 +250,16 @@ private fun SettingsScreen(model: AppViewModel, state: UiState) {
             model.open(Screen.HOME)
         }) { Text("Save settings") }
         HorizontalDivider()
-        Text("Samsung Health", style = MaterialTheme.typography.titleMedium)
+        Text("Health apps", style = MaterialTheme.typography.titleMedium)
         when (state.health) {
             HealthStatus.CONNECTED -> Text("FoodVision is connected to Health Connect.")
             HealthStatus.CHECKING -> Text("Checking Health Connect.")
             else -> HealthCard(model, state.health)
         }
-        Text("In Samsung Health, open Settings. Under Health Connect, allow it to read Nutrition. Under Privacy, turn on consent to the processing of health and wellness data. After saving a meal, pull down on the Samsung Health home screen to refresh it. The meal can take a minute or two to appear under Food.")
         val samsung = context.packageManager.getLaunchIntentForPackage("com.sec.android.app.shealth")
+        if (samsung != null) Text("In Samsung Health, open Settings. Under Health Connect, allow it to read Nutrition. Under Privacy, turn on consent to the processing of health and wellness data. After saving a meal, pull down on the Samsung Health home screen to refresh it. The meal can take a minute or two to appear under Food.")
+        else Text("Your meals are available to any app that reads nutrition from Health Connect, once you allow that app there.")
         if (samsung != null) OutlinedButton({ context.startActivity(samsung) }) { Text("Open Samsung Health") }
-        else Text("Samsung Health is not installed on this device.")
         HorizontalDivider()
         Text("Privacy", style = MaterialTheme.typography.titleMedium)
         Text(PRIVACY, style = MaterialTheme.typography.bodyMedium)

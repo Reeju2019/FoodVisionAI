@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Completed: TASK-001, TASK-002, TASK-003, TASK-004
+Completed: TASK-001, TASK-002, TASK-003, TASK-004, TASK-005
 Active: none
 Next: weigh a few meals to measure portion accuracy (ISSUE-003)
 
@@ -22,7 +22,16 @@ On the S26 Ultra (Android 17, Samsung Health 7.2), 2026-12-24: installs and open
 - Deleting two meals in FoodVision removed them from Samsung Health within about 3 minutes, after pulling down to refresh (1,178 to 165 kcal, the remaining meal).
 - 12 JVM tests pass.
 
+Other phones, on emulators, 2026-12-24:
+- Android 9: manual meal, gallery photo with manual foods, cloud recognition against the stand-in server, real Gemini bad-key error, storage and key encryption tests. Health Connect offered for install.
+- Android 13: gallery photo with manual foods, meal kept after a restart, storage tests.
+- Android 16: manual meal saved, then synced as soon as Health Connect was allowed; all 4 device tests from a clean install.
+- A 320 dp wide screen with 1.3x text fits.
+- 12 JVM tests pass; lint has no errors, so no call is too new for Android 9.
+
 Not verified:
+- This version on the S26 Ultra, including that recognition on the phone still works
+- Health Connect as a separate app on Android 13 and older; any real phone besides the S26 Ultra (ISSUE-004)
 - Portion accuracy against weighed meals; cloud Gemini recognition
 - Taking a photo with the camera button
 - The web page with MongoDB running

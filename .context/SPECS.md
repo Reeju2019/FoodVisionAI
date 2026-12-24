@@ -1,7 +1,7 @@
 # SPECS
 
 ## Stack
-Kotlin, Jetpack Compose (Material 3), minSdk 34, Health Connect client 1.1, OkHttp, kotlinx.serialization, Coil. Platform SQLite, no Room, to keep the build small. JDK 21, Gradle 9, AGP 9.
+Kotlin, Jetpack Compose (Material 3), minSdk 28 (Android 9, the oldest Health Connect supports), Health Connect client 1.1, OkHttp, kotlinx.serialization, Coil. Platform SQLite, no Room, to keep the build small. JDK 21, Gradle 9, AGP 9.
 
 ## Flow
 ```
@@ -16,6 +16,9 @@ Photo -> ImagePrep (rotate, max 1536 px, JPEG, metadata dropped)
 
 ## On-phone recognition (default)
 ML Kit GenAI Prompt API 1.0.0, Gemini Nano through AICore; needs the app in the foreground. The model returns `name | description | grams`, one food per line. Its nutrition figures were wrong (cooked rice 350 kcal), so `FoodDb.matchByName` picks the USDA entry from the words alone. Only foods without a match use a model estimate, labelled as such. Weight range is fixed at +/-40%.
+
+## Other phones
+`PhoneAnalyser.supported()` is false only when the phone reports no model. Then a chosen photo opens an empty draft for manual entry, unless Google cloud is on. "Add without a photo" works everywhere. Before Android 14 Health Connect is a separate app: status INSTALLABLE offers the Play Store, and meals stay pending until it is connected. Wallpaper colours need Android 12; older versions use the default Material scheme.
 
 ## Gemini cloud contract (optional)
 `POST /v1beta/interactions`, header `x-goog-api-key`, `store=false`, default model `gemini-3.8-flash` (free tier listed 2026-12-23), editable in Settings. Item fields: name, search_query, grams, grams_low, grams_high, kcal/protein/carbs/fat per 100 g. Text is read from the last `model_output` step.

@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         model.refreshHealth()
+        model.checkPhoneAi()
     }
 
     private fun receive(intent: Intent) {
