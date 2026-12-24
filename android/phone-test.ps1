@@ -7,15 +7,26 @@ if (-not (Test-Path $apk)) { throw "Missing $apk. Build it first (see README)." 
 
 function Get-Phone { & $adb devices | Select-String '^(\S+)\s+device$' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Where-Object { $_ -notlike 'emulator-*' } | Select-Object -First 1 }
 
+function Find-Service($type) {
+    & $adb mdns services | Select-String "$type\S*\s+(\d+\.\d+\.\d+\.\d+:\d+)" | ForEach-Object { $_.Matches[0].Groups[1].Value } | Select-Object -First 1
+}
+
+Clear-Host
+& $adb start-server
 $phone = Get-Phone
 if (-not $phone) {
-    Write-Host "On the phone: Settings > Developer options > Wireless debugging > Pair device with pairing code"
-    & $adb pair (Read-Host 'IP address and port shown in that pairing window')
-    Start-Sleep 3
-    $phone = Get-Phone
-    if (-not $phone) {
-        & $adb connect (Read-Host 'IP address and port shown on the main Wireless debugging page')
+    Write-Host 'On the phone: Settings > Developer options > Wireless debugging > Pair device with pairing code'
+    Write-Host 'Keep that window open. Waiting for it (up to 5 minutes)...'
+    $pairing = $null
+    for ($i = 0; $i -lt 150 -and -not $pairing; $i++) { $pairing = Find-Service '_adb-tls-pairing'; if (-not $pairing) { Start-Sleep 2 } }
+    if (-not $pairing) { $pairing = Read-Host 'Not found automatically. Type the IP address and port shown in that window' }
+    Write-Host "Found $pairing. Type the 6-digit code from the phone."
+    & $adb pair $pairing
+    if ($LASTEXITCODE -ne 0) { throw 'Pairing failed. Run this script again for a fresh code.' }
+    for ($i = 0; $i -lt 10 -and -not $phone; $i++) {
+        Start-Sleep 2
         $phone = Get-Phone
+        if (-not $phone) { $address = Find-Service '_adb-tls-connect'; if ($address) { & $adb connect $address; $phone = Get-Phone } }
     }
 }
 if (-not $phone) { throw 'Phone not connected.' }

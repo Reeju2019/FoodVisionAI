@@ -2,8 +2,8 @@
 
 Current milestone: M4
 Completed: TASK-001, TASK-002, TASK-004
-Active: TASK-003, blocked on ISSUE-002 (the phone must be paired by its owner)
-Next: run `android/phone-test.ps1`, add a Gemini key, log a meal, look in Samsung Health
+Active: TASK-003
+Next: add a Gemini key, log a meal, look in Samsung Health
 
 ## Verification, 2026-12-23
 Passed on an Android 16 emulator:
@@ -14,8 +14,10 @@ Passed on an Android 16 emulator:
 - 7 JVM tests, including 46 food descriptions matched to USDA entries
 - Backend: 16 new tests, and the 7 existing test files give the same results as before
 
+On the S26 Ultra (Android 17, Samsung Health 7.2), 2026-12-24: installs and opens; FoodVision and Samsung Health both hold Nutrition permission.
+
 Not verified:
-- Anything on the S26 Ultra, including whether Samsung Health shows the meals (A4)
+- Whether Samsung Health shows the meals (A4)
 - Real Gemini recognition and portion accuracy. Emulator runs used `tools/fake_gemini.py`
 - Taking a photo with the camera button
 - The web page with MongoDB running

@@ -11,12 +11,12 @@ resolution: Test on the phone. If it fails, request a Samsung Health Data SDK pa
 ```
 ```yaml
 id: ISSUE-002
-status: open
+status: closed
 severity: high
 area: Phone access
 details: The phone advertises wireless debugging on the LAN but rejects this PC, which has never been paired. Pairing needs the 6-digit code shown on the phone.
 references: [TASK-003]
-resolution: Owner runs android/phone-test.ps1.
+resolution: Paired 2026-12-24; APK installed on SM-S948B, Android 17.
 ```
 ```yaml
 id: ISSUE-003
