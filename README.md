@@ -1,5 +1,7 @@
 # FoodVisionAI
 
+[![CI](https://github.com/Reeju2019/FoodVisionAI/actions/workflows/ci.yml/badge.svg)](https://github.com/Reeju2019/FoodVisionAI/actions/workflows/ci.yml)
+
 Turn a food photo into an itemised, editable nutrition estimate. The Android app logs it to Health Connect, which Samsung Health can sync with. The original Python web service lives here too.
 
 ## Android app
@@ -52,11 +54,15 @@ Open http://localhost:8000/upload. Results are stored in MongoDB, which has to b
 
 Not measured. Earlier versions of this README claimed 85% and 90%, but the repository contains no evaluation that supports those figures. The matching tests check that common food descriptions reach the right USDA entry; they do not test recognition from photos.
 
-Planning, decisions and open issues are in `.context/`; start with [AGENTS.md](AGENTS.md).
+## Help wanted
+
+Help is welcome, also from people who are new to open source. Start with a [good first issue](https://github.com/Reeju2019/FoodVisionAI/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and read [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) explains how everything works, the rules and what we learned. The app picked the wrong food? [Tell us](https://github.com/Reeju2019/FoodVisionAI/issues/new/choose): that is one of the most useful things you can do.
 
 ---
 
-## 🎓 Academic Context
+## 🎓 How it began
+
+The web service started as a course project in Deep Learning and GenAI.
 
 ### Challenge
 - **Hardware Limitation:** Only 4GB GPU (RTX 3050) available
@@ -127,7 +133,7 @@ pip install -r requirements.txt
 
 ## 📄 License
 
-This project is developed for academic purposes.
+[MIT](LICENSE). The nutrition data comes from USDA FoodData Central, which is in the public domain. BLIP-2 and the other libraries keep their own licenses.
 
 ---
 
@@ -137,7 +143,3 @@ This project is developed for academic purposes.
 - **Google** - Gemini API
 - **HuggingFace** - Transformers library
 - **USDA** - FoodData Central
-
----
-
-**Built with ❤️ for academic deep learning**

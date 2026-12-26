@@ -1,5 +1,7 @@
 # FoodVisionAI - Academic Requirements & Specifications
 
+> **Kept for history.** This describes the plan of the original course project. The accuracy numbers are targets from that time, not measurements, and parts of the design have changed. For how the project works today, read [AGENTS.md](../AGENTS.md).
+
 This document consolidates the academic requirements and specifications for the FoodVisionAI Deep Learning & GenAI final project.
 
 ## 📋 Project Overview

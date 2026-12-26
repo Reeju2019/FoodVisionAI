@@ -224,3 +224,6 @@ desktop.ini
 docker-compose.override.yml
 # Built app
 *.apk
+
+# Private planning notes. What everyone needs belongs in AGENTS.md
+.context/
