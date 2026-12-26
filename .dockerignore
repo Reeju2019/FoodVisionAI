@@ -1,0 +1,33 @@
+# Secrets & local environment
+.env*
+!.env.example
+
+# Version control
+.git
+.gitignore
+.github
+
+# Runtime / generated data
+logs/
+uploads/
+tmp_img/
+models/
+
+# Non-server code & tests
+android/
+tests/
+docs/
+
+# Python caches
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local virtual environments
+.venv/
+venv/
+env/
