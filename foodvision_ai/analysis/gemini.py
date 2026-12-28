@@ -51,16 +51,43 @@ class AnalysisError(Exception):
     """The photo could not be analysed. Callers must report this, not substitute values."""
 
 
-def _valid(item: Dict[str, Any]) -> bool:
+def _normalize_item(item: Any) -> Dict[str, Any] | None:
+    """Validate and repair an item's weight range and fallback search_query."""
+    if not isinstance(item, dict):
+        return None
     try:
-        return (
-            1 <= item["grams"] <= 3000
-            and 0 <= item["kcal_per_100g"] <= 900
-            and all(0 <= item[k] <= 100 for k in PER_100G[1:])
-            and 0 <= item["grams_low"] <= item["grams"] <= item["grams_high"]
-        )
+        grams = item["grams"]
+        if not (1 <= grams <= 3000):
+            return None
+        if not (0 <= item["kcal_per_100g"] <= 900):
+            return None
+        if not all(0 <= item[k] <= 100 for k in PER_100G[1:]):
+            return None
+        grams_low = item.get("grams_low", grams)
+        grams_high = item.get("grams_high", grams)
+        if not isinstance(grams_low, (int, float)) or not isinstance(grams_high, (int, float)):
+            return None
+        if grams_low < 0:
+            grams_low = 0
+        if grams_low > grams:
+            grams_low = grams
+        if grams_high < grams:
+            grams_high = grams
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            return None
+        search_query = item.get("search_query")
+        if not isinstance(search_query, str) or not search_query.strip():
+            search_query = name
+        return {
+            **item,
+            "name": name,
+            "search_query": search_query,
+            "grams_low": grams_low,
+            "grams_high": grams_high,
+        }
     except (KeyError, TypeError):
-        return False
+        return None
 
 
 def parse(response: Dict[str, Any]) -> Dict[str, Any]:
@@ -76,10 +103,20 @@ def parse(response: Dict[str, Any]) -> Dict[str, Any]:
         raise AnalysisError("Gemini's answer was not valid JSON") from error
     if not isinstance(answer, dict) or not answer.get("is_food"):
         raise AnalysisError("No food found in this photo")
-    items: List[Dict[str, Any]] = [i for i in answer.get("items", []) if _valid(i)]
+    raw_items = answer.get("items", [])
+    if not isinstance(raw_items, list):
+        raise AnalysisError("No food could be measured in this photo")
+    items: List[Dict[str, Any]] = []
+    skipped = 0
+    for raw in raw_items:
+        fixed = _normalize_item(raw)
+        if fixed is None:
+            skipped += 1
+        else:
+            items.append(fixed)
     if not items:
         raise AnalysisError("No food could be measured in this photo")
-    return {**answer, "items": items}
+    return {**answer, "items": items, "skipped_items": skipped}
 
 
 def analyse(
