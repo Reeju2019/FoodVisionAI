@@ -11,7 +11,8 @@ def meal_nutrition(
     rows, totals, low, high = [], dict.fromkeys(MACROS, 0.0), 0.0, 0.0
     for item in items:
         estimate = {m: item[f"{m}_per_100g"] for m in MACROS}
-        food = database.match(item["search_query"], estimate)
+        query = item.get("search_query") or item["name"]
+        food = database.match(query, estimate)
         per_100g = {m: food.per_100g[m] for m in MACROS} if food else estimate
         amounts = {m: per_100g[m] * item["grams"] / 100 for m in MACROS}
         for m in MACROS:
@@ -40,7 +41,15 @@ def meal_nutrition(
         "lookup_method": (
             "usda"
             if all(r["source"] == "usda" for r in rows)
-            else "usda_and_ai_estimate"
+            else (
+                "ai_estimate"
+                if not any(r["source"] == "usda" for r in rows)
+                else "usda_and_ai_estimate"
+            )
         ),
-        "data_source": "USDA FoodData Central",
+        "data_source": (
+            "USDA FoodData Central"
+            if any(r["source"] == "usda" for r in rows)
+            else "AI estimate"
+        ),
     }
