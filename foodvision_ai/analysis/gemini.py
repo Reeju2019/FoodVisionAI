@@ -3,6 +3,7 @@
 import base64
 import io
 import json
+import math
 from typing import Any, Dict, List
 
 import requests
@@ -63,16 +64,11 @@ def _normalize_item(item: Any) -> Dict[str, Any] | None:
             return None
         if not all(0 <= item[k] <= 100 for k in PER_100G[1:]):
             return None
-        grams_low = item.get("grams_low", grams)
-        grams_high = item.get("grams_high", grams)
-        if not isinstance(grams_low, (int, float)) or not isinstance(grams_high, (int, float)):
+        # Repaired like in the app: the best guess is always inside its range.
+        grams_low = min(max(item.get("grams_low", grams), 0), grams)
+        grams_high = min(max(item.get("grams_high", grams), grams), 5000)
+        if not (math.isfinite(grams_low) and math.isfinite(grams_high)):
             return None
-        if grams_low < 0:
-            grams_low = 0
-        if grams_low > grams:
-            grams_low = grams
-        if grams_high < grams:
-            grams_high = grams
         name = item.get("name")
         if not isinstance(name, str) or not name.strip():
             return None

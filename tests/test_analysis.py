@@ -98,3 +98,20 @@ def test_missing_search_query_falls_back_to_name():
     assert result["items"][0]["name"] == "Mystery Stew"
     assert result["lookup_method"] == "ai_estimate"
     assert result["data_source"] == "AI estimate"
+
+
+@pytest.mark.parametrize("high", [float("nan"), "300"])
+def test_impossible_weight_range_is_skipped(high):
+    parsed = gemini.parse(wrap({"is_food": True, "dish_name": "Rice", "items": [item(), item("Curry", grams_high=high)]}))
+    assert [i["name"] for i in parsed["items"]] == ["Rice"]
+    assert parsed["skipped_items"] == 1
+
+
+def test_range_has_the_same_limits_as_in_the_app():
+    parsed = gemini.parse(wrap({"is_food": True, "dish_name": "Rice", "items": [item(grams_low=-5, grams_high=1e9)]}))
+    assert (parsed["items"][0]["grams_low"], parsed["items"][0]["grams_high"]) == (0, 5000)
+
+
+def test_skipped_foods_are_mentioned():
+    assert "missing" not in meal_nutrition([item()], get_database())["portion_size"]
+    assert "2 foods are missing here" in meal_nutrition([item()], get_database(), skipped=2)["portion_size"]

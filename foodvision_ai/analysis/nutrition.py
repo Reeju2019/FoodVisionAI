@@ -6,7 +6,7 @@ from .nutrition_db import MACROS, NutritionDatabase
 
 
 def meal_nutrition(
-    items: List[Dict[str, Any]], database: NutritionDatabase
+    items: List[Dict[str, Any]], database: NutritionDatabase, skipped: int = 0
 ) -> Dict[str, Any]:
     rows, totals, low, high = [], dict.fromkeys(MACROS, 0.0), 0.0, 0.0
     for item in items:
@@ -29,6 +29,11 @@ def meal_nutrition(
                 "fdc_id": food.fdc_id if food else None,
             }
         )
+    portion = f"{round(sum(i['grams'] for i in items))} g (estimated from the photo)"
+    if skipped == 1:
+        portion += ". 1 food is missing here: Gemini's answer about it was not usable."
+    elif skipped:
+        portion += f". {skipped} foods are missing here: Gemini's answer about them was not usable."
     return {
         "calories": round(totals["kcal"]),
         "protein_g": round(totals["protein"], 1),
@@ -36,7 +41,7 @@ def meal_nutrition(
         "fat_g": round(totals["fat"], 1),
         "calories_low": round(low),
         "calories_high": round(high),
-        "portion_size": f"{round(sum(i['grams'] for i in items))} g (estimated from the photo)",
+        "portion_size": portion,
         "items": rows,
         "lookup_method": (
             "usda"

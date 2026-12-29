@@ -7,6 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from foodvision_ai.api import security
+from foodvision_ai.api.endpoints import get_db_operations, upload_router
 from foodvision_ai.api.security import RateLimitMiddleware, validate_image_file
 
 
@@ -152,3 +153,24 @@ def test_retry_after_says_how_long_to_wait(
 
     clock.now += retry_after
     assert visit(client).status_code == 200
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "content, message",
+    [
+        (b"This is only a text, not a photo", "Invalid file type"),
+        (b"\xff\xd8\xff\xe0" + bytes(10 * 1024 * 1024), "File too large"),
+    ],
+)
+def test_upload_checks_the_content(content, message):
+    """Test that a name like photo.jpg is not enough to be accepted."""
+    app = FastAPI()
+    app.include_router(upload_router)
+    app.dependency_overrides[get_db_operations] = lambda: None
+
+    response = TestClient(app).post(
+        "/upload", files={"file": ("photo.jpg", content, "image/jpeg")}
+    )
+    assert response.status_code == 400
+    assert message in response.json()["detail"]
