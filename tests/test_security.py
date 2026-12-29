@@ -1,6 +1,7 @@
 """
 Tests for security features.
 """
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 from foodvision_ai.api import security
 from foodvision_ai.api.endpoints import get_db_operations, upload_router
 from foodvision_ai.api.security import RateLimitMiddleware, validate_image_file
+from foodvision_ai.services.google_drive import GoogleDriveService
 
 
 @pytest.fixture
@@ -174,3 +176,22 @@ def test_upload_checks_the_content(content, message):
     )
     assert response.status_code == 400
     assert message in response.json()["detail"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("name", ["a/b.JPG", "..\\..\\b.jpg", "x/../../../b.jpg", "a#1 ?.jpg"])
+def test_file_name_does_not_become_a_path(monkeypatch, sample_image_bytes, name):
+    """Test that a photo is stored under our own name, whatever the visitor calls it."""
+    stored = []
+
+    async def upload_image(self, file_content, filename, content_type):
+        stored.append(filename)
+        return {"success": False}
+
+    monkeypatch.setattr(GoogleDriveService, "upload_image", upload_image)
+    app = FastAPI()
+    app.include_router(upload_router)
+    app.dependency_overrides[get_db_operations] = lambda: None
+
+    TestClient(app).post("/upload", files={"file": (name, sample_image_bytes)})
+    assert re.fullmatch(r"[0-9a-f-]{36}\.jpg", stored[0])

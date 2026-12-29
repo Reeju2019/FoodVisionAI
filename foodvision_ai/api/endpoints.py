@@ -85,10 +85,13 @@ async def upload_image(
         drive_service = GoogleDriveService()
         file_stream = io.BytesIO(file_content)
 
+        # The visitor's file name must not become part of a path
+        extension = file.filename.rsplit(".", 1)[-1].lower()
+
         # Upload to Google Drive
         upload_result = await drive_service.upload_image(
             file_content=file_stream,
-            filename=f"{image_id}_{file.filename}",
+            filename=f"{image_id}.{extension}",
             content_type=file.content_type,
         )
 
