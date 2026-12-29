@@ -6,12 +6,13 @@ from .nutrition_db import MACROS, NutritionDatabase
 
 
 def meal_nutrition(
-    items: List[Dict[str, Any]], database: NutritionDatabase
+    items: List[Dict[str, Any]], database: NutritionDatabase, skipped: int = 0
 ) -> Dict[str, Any]:
     rows, totals, low, high = [], dict.fromkeys(MACROS, 0.0), 0.0, 0.0
     for item in items:
         estimate = {m: item[f"{m}_per_100g"] for m in MACROS}
-        food = database.match(item["search_query"], estimate)
+        query = item.get("search_query") or item["name"]
+        food = database.match(query, estimate)
         per_100g = {m: food.per_100g[m] for m in MACROS} if food else estimate
         amounts = {m: per_100g[m] * item["grams"] / 100 for m in MACROS}
         for m in MACROS:
@@ -28,6 +29,11 @@ def meal_nutrition(
                 "fdc_id": food.fdc_id if food else None,
             }
         )
+    portion = f"{round(sum(i['grams'] for i in items))} g (estimated from the photo)"
+    if skipped == 1:
+        portion += ". 1 food is missing here: Gemini's answer about it was not usable."
+    elif skipped:
+        portion += f". {skipped} foods are missing here: Gemini's answer about them was not usable."
     return {
         "calories": round(totals["kcal"]),
         "protein_g": round(totals["protein"], 1),
@@ -35,12 +41,20 @@ def meal_nutrition(
         "fat_g": round(totals["fat"], 1),
         "calories_low": round(low),
         "calories_high": round(high),
-        "portion_size": f"{round(sum(i['grams'] for i in items))} g (estimated from the photo)",
+        "portion_size": portion,
         "items": rows,
         "lookup_method": (
             "usda"
             if all(r["source"] == "usda" for r in rows)
-            else "usda_and_ai_estimate"
+            else (
+                "ai_estimate"
+                if not any(r["source"] == "usda" for r in rows)
+                else "usda_and_ai_estimate"
+            )
         ),
-        "data_source": "USDA FoodData Central",
+        "data_source": (
+            "USDA FoodData Central"
+            if any(r["source"] == "usda" for r in rows)
+            else "AI estimate"
+        ),
     }

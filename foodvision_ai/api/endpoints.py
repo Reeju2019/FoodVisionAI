@@ -59,19 +59,21 @@ async def upload_image(
     5. Returns the image ID for status tracking
     """
     try:
-        # Validate file type using Google Drive service
-        from ..services.google_drive import validate_image_file
-
-        if not validate_image_file(file.filename, file.content_type):
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid file type. Only image files (JPEG, PNG, GIF, BMP, WebP, TIFF) are allowed.",
-            )
-
-        # Validate file size (10MB limit)
-        if file.size and file.size > 10 * 1024 * 1024:
+        # Read at most 10MB + 1 byte so oversized uploads fail before buffering the rest
+        max_size = 10 * 1024 * 1024
+        file_content = await file.read(max_size + 1)
+        if len(file_content) > max_size:
             raise HTTPException(
                 status_code=400, detail="File too large. Maximum size is 10MB."
+            )
+
+        # Validate actual image magic bytes and extension, not just the filename/MIME header
+        from .security import validate_image_file
+
+        if not validate_image_file(file_content, file.filename or ""):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid file type. Only valid image files (JPEG, PNG, WebP) are allowed.",
             )
 
         # Generate unique image ID
@@ -81,15 +83,15 @@ async def upload_image(
         from ..services.google_drive import GoogleDriveService
 
         drive_service = GoogleDriveService()
-
-        # Read file content
-        file_content = await file.read()
         file_stream = io.BytesIO(file_content)
+
+        # The visitor's file name must not become part of a path
+        extension = file.filename.rsplit(".", 1)[-1].lower()
 
         # Upload to Google Drive
         upload_result = await drive_service.upload_image(
             file_content=file_stream,
-            filename=f"{image_id}_{file.filename}",
+            filename=f"{image_id}.{extension}",
             content_type=file.content_type,
         )
 

@@ -79,3 +79,39 @@ def test_photo_is_sent_and_key_stays_out_of_the_url(monkeypatch):
 def test_missing_key_is_an_error():
     with pytest.raises(gemini.AnalysisError):
         gemini.analyse(Image.new("RGB", (10, 10)), "", "m")
+
+
+def test_inverted_weight_range_is_repaired_and_skipped_items_counted():
+    curry = item("Chicken Curry", "chicken curry", 200, 130, 10, 6, 7, grams_low=210, grams_high=190)
+    bad = item("Broken", "broken", grams=0)
+    parsed = gemini.parse(wrap({"is_food": True, "dish_name": "Meal", "description": "", "cuisine": "", "items": [item(), curry, bad]}))
+    assert [i["name"] for i in parsed["items"]] == ["Rice", "Chicken Curry"]
+    repaired = parsed["items"][1]
+    assert repaired["grams_low"] == 200 and repaired["grams_high"] == 200
+    assert parsed["skipped_items"] == 1
+
+
+def test_missing_search_query_falls_back_to_name():
+    no_query = item("Mystery Stew", "zorblat", 100, 120, 5, 10, 5)
+    del no_query["search_query"]
+    result = meal_nutrition([no_query], get_database())
+    assert result["items"][0]["name"] == "Mystery Stew"
+    assert result["lookup_method"] == "ai_estimate"
+    assert result["data_source"] == "AI estimate"
+
+
+@pytest.mark.parametrize("high", [float("nan"), "300"])
+def test_impossible_weight_range_is_skipped(high):
+    parsed = gemini.parse(wrap({"is_food": True, "dish_name": "Rice", "items": [item(), item("Curry", grams_high=high)]}))
+    assert [i["name"] for i in parsed["items"]] == ["Rice"]
+    assert parsed["skipped_items"] == 1
+
+
+def test_range_has_the_same_limits_as_in_the_app():
+    parsed = gemini.parse(wrap({"is_food": True, "dish_name": "Rice", "items": [item(grams_low=-5, grams_high=1e9)]}))
+    assert (parsed["items"][0]["grams_low"], parsed["items"][0]["grams_high"]) == (0, 5000)
+
+
+def test_skipped_foods_are_mentioned():
+    assert "missing" not in meal_nutrition([item()], get_database())["portion_size"]
+    assert "2 foods are missing here" in meal_nutrition([item()], get_database(), skipped=2)["portion_size"]

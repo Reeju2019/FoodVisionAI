@@ -2,6 +2,7 @@
 Security middleware and utilities for FoodVisionAI.
 """
 
+import math
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta
@@ -52,7 +53,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 content={
                     "detail": "Rate limit exceeded. Please try again later.",
-                    "retry_after": int(
+                    "retry_after": math.ceil(
                         (1 - tokens) / (self.requests_per_minute / 60.0)
                     ),
                 },
@@ -79,11 +80,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     def _cleanup_old_entries(self, current_time: float):
         """Remove entries older than 10 minutes."""
         cutoff_time = current_time - 600
-        self.clients = {
-            ip: (last_time, tokens)
-            for ip, (last_time, tokens) in self.clients.items()
-            if last_time > cutoff_time
-        }
+        self.clients = defaultdict(
+            self.clients.default_factory,
+            {
+                ip: (last_time, tokens)
+                for ip, (last_time, tokens) in self.clients.items()
+                if last_time > cutoff_time
+            },
+        )
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):

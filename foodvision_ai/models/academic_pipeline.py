@@ -244,12 +244,17 @@ class AcademicFoodPipeline:
             "description": answer.get("description", ""),
             "cuisine": answer.get("cuisine") or "unknown",
             "items": answer["items"],
+            "skipped_items": answer.get("skipped_items", 0),
             "reasoning_method": "generative_ai",
         }
 
     def _stage3_nutrition_lookup(self, stage2_result: Dict) -> Dict[str, Any]:
         """Stage 3: USDA values for each item; a labelled model estimate where USDA has no close match."""
-        return meal_nutrition(stage2_result["items"], self.nutrition_db)
+        return meal_nutrition(
+            stage2_result["items"],
+            self.nutrition_db,
+            stage2_result.get("skipped_items", 0),
+        )
 
     def _preprocess_image(self, image: Image.Image) -> torch.Tensor:
         """Preprocess image for CNN model"""

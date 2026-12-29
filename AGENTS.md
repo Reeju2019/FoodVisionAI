@@ -70,7 +70,7 @@ Good to know:
 | Asking Gemini, and adding up nutrition | `foodvision_ai/analysis/` (needs no AI library) |
 | Pages | `frontend/` |
 
-It began as a course project. Several modules from that time are no longer used by the web routes: most of `operator/`, `services/model_backend_switcher.py`, `services/colab_client.py`, and in `models/` the cuisine classifier, `nutrition_llm.py`, `vision_model.py` and `enhanced_vision_integration.py`. Do not build on them.
+It began as a course project. Several modules from that time are no longer used by the web routes: most of `operator/`, `services/model_backend_switcher.py`, `services/colab_client.py`, and in `models/` the cuisine classifier, `nutrition_llm.py` and `vision_model.py`. Do not build on them.
 
 ## Nutrition data
 

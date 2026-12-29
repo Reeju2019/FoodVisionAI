@@ -469,7 +469,9 @@ async def upload_image_to_drive(
     return await drive_service.upload_image(file_content, filename, content_type)
 
 
-def validate_image_file(filename: str, content_type: Optional[str] = None) -> bool:
+def is_supported_image_filename(
+    filename: str, content_type: Optional[str] = None
+) -> bool:
     """
     Validate if a file is a supported image type.
 
